@@ -1,0 +1,133 @@
+// WhatsApp messages the admin sends after a driver is assigned. The admin taps a button, WhatsApp opens with the text ready, and the admin presses Send.
+
+export interface WaBooking {
+  ref: string;
+  kind: string; // Hourly | Day | Hill
+  tripType: string; // Round | Single
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  endDate: string | null;
+  hours: number | null;
+  from: string;
+  to: string;
+  car: string;
+  gear: string;
+  total: number;
+  customer: { name: string; mobile: string };
+  driver: { name: string; mobile: string };
+}
+
+export type WaLang = "en" | "ta";
+
+const kindName: Record<WaLang, Record<string, string>> = {
+  en: { Hourly: "Hourly", Day: "Multi-day", Hill: "Hill station" },
+  ta: { Hourly: "மணி நேரம்", Day: "பல நாள்", Hill: "மலைப்பகுதி" },
+};
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Written by hand for English, so the text is the same on every server. Tamil uses the system's Tamil calendar names. */
+function when(lang: WaLang, date: string, time: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  if (lang === "ta") {
+    const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("ta-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const t = new Date(Date.UTC(2000, 0, 1, hh, mm)).toLocaleTimeString("ta-IN", { timeZone: "UTC", hour: "numeric", minute: "2-digit", hour12: true });
+    return `${day}, ${t}`;
+  }
+  const dow = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return `${dow}, ${d} ${MONTHS[m - 1]} ${y}, ${h12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`;
+}
+
+function length(lang: WaLang, b: WaBooking): string {
+  if (b.kind === "Hourly") return b.hours ? (lang === "ta" ? `${b.hours} மணி நேரம்` : `${b.hours} hours`) : "";
+  return b.endDate && b.endDate !== b.date ? (lang === "ta" ? `${b.date} முதல் ${b.endDate} வரை` : `${b.date} to ${b.endDate}`) : lang === "ta" ? "1 நாள்" : "1 day";
+}
+
+const money = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+
+export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): string {
+  const c = b.customer.name;
+  const trip = `${kindName[lang][b.kind] ?? b.kind}, ${b.tripType === "Single" ? (lang === "ta" ? "ஒரு வழி" : "one way") : lang === "ta" ? "போக வர" : "round trip"}`;
+  if (lang === "ta") {
+    return [
+      `வணக்கம் ${c}, ActingDrivers4U 🚗`,
+      `உங்கள் புக்கிங் ${b.ref} க்கு டிரைவர் ஒதுக்கப்பட்டுள்ளார்.`,
+      ``,
+      `👤 டிரைவர்: ${b.driver.name}`,
+      `📞 மொபைல்: ${b.driver.mobile}`,
+      ``,
+      `🗓 ${when(lang, b.date, b.time)}`,
+      `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
+      `📍 பிக்அப்: ${b.from}`,
+      `🏁 டிராப்: ${b.to}`,
+      `🚗 கார்: ${b.car} (${b.gear})`,
+      `💰 மதிப்பீடு: ${money(b.total)} (பயணம் முடிந்ததும் இறுதி பில் டிரைவரிடம் செலுத்துங்கள்)`,
+      ``,
+      `முழு விவரம் பார்க்க ${appUrl} இல் இந்த மொபைல் எண்ணுடன் லாக்இன் செய்யுங்கள்.`,
+      `ActingDrivers4U: உங்கள் கார் பாதுகாப்பான கைகளில்`,
+    ].join("\n");
+  }
+  return [
+    `Hello ${c}, ActingDrivers4U 🚗`,
+    `A driver is assigned to your booking ${b.ref}.`,
+    ``,
+    `👤 Driver: ${b.driver.name}`,
+    `📞 Mobile: ${b.driver.mobile}`,
+    ``,
+    `🗓 ${when(lang, b.date, b.time)}`,
+    `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
+    `📍 Pickup: ${b.from}`,
+    `🏁 Drop: ${b.to}`,
+    `🚗 Car: ${b.car} (${b.gear})`,
+    `💰 Estimate: ${money(b.total)} (pay the final bill to the driver after the trip)`,
+    ``,
+    `See full details: log in at ${appUrl} with this mobile number.`,
+    `ActingDrivers4U: Your car in safe hands`,
+  ].join("\n");
+}
+
+export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): string {
+  const trip = `${kindName[lang][b.kind] ?? b.kind}, ${b.tripType === "Single" ? (lang === "ta" ? "ஒரு வழி" : "one way") : lang === "ta" ? "போக வர" : "round trip"}`;
+  if (lang === "ta") {
+    return [
+      `வணக்கம் ${b.driver.name}, ActingDrivers4U 🚗`,
+      `உங்களுக்கு புதிய டிரிப் ஒதுக்கப்பட்டுள்ளது: ${b.ref}`,
+      ``,
+      `👤 வாடிக்கையாளர்: ${b.customer.name}`,
+      `📞 மொபைல்: ${b.customer.mobile}`,
+      ``,
+      `🗓 ${when(lang, b.date, b.time)}`,
+      `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
+      `📍 பிக்அப்: ${b.from}`,
+      `🏁 டிராப்: ${b.to}`,
+      `🚗 கார்: ${b.car} (${b.gear})`,
+      `💰 மதிப்பீடு: ${money(b.total)}`,
+      ``,
+      `டிரிப்பை தொடங்க/முடிக்க ${appUrl}/driver இல் லாக்இன் செய்யுங்கள். சரியான நேரத்தில் வாடிக்கையாளரை அழைத்து உறுதி செய்யுங்கள்.`,
+    ].join("\n");
+  }
+  return [
+    `Hello ${b.driver.name}, ActingDrivers4U 🚗`,
+    `A new trip is assigned to you: ${b.ref}`,
+    ``,
+    `👤 Customer: ${b.customer.name}`,
+    `📞 Mobile: ${b.customer.mobile}`,
+    ``,
+    `🗓 ${when(lang, b.date, b.time)}`,
+    `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
+    `📍 Pickup: ${b.from}`,
+    `🏁 Drop: ${b.to}`,
+    `🚗 Car: ${b.car} (${b.gear})`,
+    `💰 Estimate: ${money(b.total)}`,
+    ``,
+    `Start and finish the trip in the app: log in at ${appUrl}/driver. Please call the customer to confirm the pickup.`,
+  ].join("\n");
+}
+
+/** A wa.me link with the text ready. `mobile` is the 10 digit number. */
+export function waLink(countryCode: string, mobile: string, text: string): string {
+  return `https://wa.me/${countryCode}${mobile}?text=${encodeURIComponent(text)}`;
+}

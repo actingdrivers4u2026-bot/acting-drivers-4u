@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+import { isAdminMobile } from "@/lib/admin";
+import { getDriverSelf, getUser, getWantsDriver, patchDriverIf, setUserName, setWantsDriver } from "@/lib/db";
+import { SELF_EDIT_STATUSES } from "@/lib/driver";
+import { SESSION_COOKIE, SESSION_DAYS, cookieOptions, createSession, getSession } from "@/lib/session";
+
+const noStore = { "Cache-Control": "no-store" };
+
+export async function GET(req: Request) {
+  const s = await getSession(req);
+  if (!s) return NextResponse.json({ user: null }, { headers: noStore });
+  const name = s.name ?? (await getUser(s.mobile))?.name ?? null;
+  // "incomplete": chose Driver at sign-up and has not yet sent the registration for review.
+  const driverStatus = (await getDriverSelf(s.mobile).catch(() => null))?.status ?? ((await getWantsDriver(s.mobile)) ? "incomplete" : null);
+  return NextResponse.json({ user: { mobile: s.mobile, name, isAdmin: await isAdminMobile(s.mobile), isDriver: driverStatus === "approved", driverStatus } }, { headers: noStore });
+}
+
+/** Saves the name (first registration step, or later from Profile). */
+export async function POST(req: Request) {
+  const s = await getSession(req);
+  if (!s) return NextResponse.json({ error: "NOT_LOGGED_IN" }, { status: 401 });
+  const body = (await req.json().catch(() => ({}))) as { name?: unknown; role?: unknown };
+  // "Register as a driver" in Profile.
+  if (body.role === "driver" && body.name === undefined) {
+    if (!(await getDriverSelf(s.mobile))) await setWantsDriver(s.mobile);
+    return NextResponse.json({ ok: true });
+  }
+  const name =
+    typeof body.name === "string" ? body.name.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  if (name.length < 2) return NextResponse.json({ error: "INVALID_NAME" }, { status: 400 });
+  const driver = await getDriverSelf(s.mobile).catch(() => null);
+  if (driver && !SELF_EDIT_STATUSES.includes(driver.status)) return NextResponse.json({ error: "NOT_EDITABLE" }, { status: 403 });
+  await setUserName(s.mobile, name);
+  if (body.role === "driver" && body.name !== undefined && !driver && !(await isAdminMobile(s.mobile))) await setWantsDriver(s.mobile);
+  if (driver) await patchDriverIf(driver.id, SELF_EDIT_STATUSES, { name });
+  const res = NextResponse.json({ ok: true, name });
+  // The name lives in the login cookie too, so bookings get it even without a database.
+  res.cookies.set(SESSION_COOKIE, await createSession(s.mobile, name), cookieOptions(SESSION_DAYS * 86400));
+  return res;
+}

@@ -1,0 +1,2 @@
+import AdminBookings from "@/components/admin/Bookings";
+export default function Page() { return <AdminBookings />; }

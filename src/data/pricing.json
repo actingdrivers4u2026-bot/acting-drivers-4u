@@ -1,0 +1,62 @@
+{
+  "business": {
+    "name": "ActingDrivers4U",
+    "phone": "918248946539",
+    "phoneDisplay": "82489 46539",
+    "countryCode": "91",
+    "timezoneOffsetMinutes": 330
+  },
+  "currency": "₹",
+  "hourly": {
+    "minHours": 4
+  },
+  "fullDay": {
+    "price": 1200,
+    "hours": 12,
+    "extraHourRate": 120
+  },
+  "night": {
+    "perHour": 25,
+    "startHour": 22,
+    "endHour": 6
+  },
+  "leadHours": 2,
+  "slabs": [
+    {
+      "upToHours": 3,
+      "rate": 150
+    },
+    {
+      "upToHours": 8,
+      "rate": 120
+    }
+  ],
+  "cancel": {
+    "freeBeforeHours": 2,
+    "fee": 100
+  },
+  "hillStation": {
+    "price": 1500,
+    "hours": 12,
+    "extraHourRate": 150
+  },
+  "billing": {
+    "stepMinutes": 30
+  },
+  "extras": [
+    {
+      "id": "tips",
+      "name": {
+        "en": "Tips",
+        "ta": "டிப்ஸ்"
+      }
+    }
+  ],
+  "returnFare": {
+    "perHour": 50
+  },
+  "trip": {
+    "billPaused": false,
+    "startEarlyHours": 1
+  }
+}

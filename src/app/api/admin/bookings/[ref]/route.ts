@@ -1,0 +1,76 @@
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
+import { candidateDrivers, getBookingByRef, getDriverFull, getRatingFull, listEvents } from "@/lib/adminDb";
+import { inScope } from "@/lib/adminScope";
+import { findArea } from "@/lib/areas";
+import { getAreas, getPricing } from "@/lib/config";
+import { closeness, nearness } from "@/lib/nearby";
+import { tripView } from "@/lib/tripView";
+
+export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> }) {
+  const a = await requireAdmin(req);
+  if ("res" in a) return a.res;
+  const { ref } = await ctx.params;
+  const b = /^AD[A-Z0-9]{6}$/.test(ref) ? await getBookingByRef(ref) : null;
+  // Same answer for "does not exist" and "not your district".
+  if (!b || !inScope(a, b.district)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  const canAssign = b.status === "new" || b.status === "assigned";
+  const drivers = canAssign ? await candidateDrivers(a, await getPricing(), { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours }) : [];
+  // Positions come from the area named in the address, so older bookings and drivers are covered too.
+  const areas = await getAreas();
+  const at = findArea(areas, b.district, b.pickup);
+  const saved = b as unknown as { pickup_lat?: number; pickup_lng?: number };
+  const pickup = { text: b.pickup, district: b.district, lat: saved.pickup_lat ?? at?.lat, lng: saved.pickup_lng ?? at?.lng };
+  const near = (d: (typeof drivers)[number]) => {
+    const x = d as unknown as { pincode?: string; base_lat?: number; base_lng?: number };
+    const home = findArea(areas, d.district, d.city);
+    return nearness(pickup, { district: d.district, city: d.city, pincode: x.pincode, lat: x.base_lat ?? home?.lat, lng: x.base_lng ?? home?.lng });
+  };
+  const fitOf = (d: (typeof drivers)[number], n: ReturnType<typeof near>) => ({
+    // A driver a short distance away is as good as one in the same district.
+    district: d.district === b.district || (n.km ?? Infinity) <= 25,
+    woman: b.driver_pref !== "Woman" || d.is_woman,
+    hill: b.kind !== "Hill" || d.hill_experienced,
+    gear: !d.gears || d.gears.includes(b.gear),
+  });
+  // Free drivers who match the booking come first, nearest first. A driver who cannot take it goes last.
+  // A driver the customer asked for from an earlier trip.
+  const pid = (b as { preferred_driver_id?: number | null }).preferred_driver_id ?? null;
+  const asked = pid ? drivers.find((d) => d.id === pid) : undefined;
+  // Worked out once per driver, then sorted. Only the best 100 go to the screen, so it stays quick with thousands of drivers.
+  const best = drivers
+    .map((d) => {
+      const n = near(d);
+      const fit = fitOf(d, n);
+      const rank = (d.id === pid && !d.conflict && fit.woman ? -1 : 0) + (d.conflict || !fit.woman ? 1e9 : 0) + Object.values(fit).filter((x) => !x).length * 1e6 + closeness(n);
+      return { rank, row: { ...d, fit, near: n, requested: d.id === pid } };
+    })
+    .sort((x, y) => x.rank - y.rank)
+    .slice(0, 100)
+    .map((x) => x.row);
+  const requested = pid
+    ? {
+        id: pid,
+        name: asked?.name ?? (await getDriverFull(pid))?.name ?? "Driver",
+        available: !!asked && !asked.conflict && (b.driver_pref !== "Woman" || asked.is_woman),
+        why: !asked ? "not available to assign (not approved or not in your area)" : asked.conflict ? (asked.conflict.reason === "ongoing" ? `on a trip now (${asked.conflict.ref})` : `has booking ${asked.conflict.ref} at that time`) : b.driver_pref === "Woman" && !asked.is_woman ? "customer wants a woman driver" : "",
+      }
+    : null;
+  return NextResponse.json(
+    {
+      requested,
+      booking: {
+        ref: b.ref, status: b.status, kind: b.kind, tripType: b.trip_type, pref: b.driver_pref, district: b.district,
+        date: b.start_date, time: b.start_time.slice(0, 5), endDate: b.end_date, hours: b.hours, from: b.pickup, to: b.drop_location,
+        customer: { name: b.name, mobile: b.mobile }, car: b.car_model, gear: b.gear, vehicleNo: b.vehicle_no ?? null, papersAt: b.rc_insurance_checked_at ?? null, insuranceExpiry: b.insurance_expiry ?? null, insurer: b.insurer ?? null, policyNo: b.policy_no ?? null, insuredAt: (b as { car_insured_at?: string | null }).car_insured_at ?? null, total: b.total, quote: b.quote,
+        cancelReason: b.cancel_reason, driver: b.drivers ? { id: b.drivers.id, name: b.drivers.name, mobile: b.drivers.mobile } : null,
+        live: tripView(b),
+      },
+      events: await listEvents(ref),
+      rating: b.status === "completed" ? await getRatingFull(b.id) : null,
+      drivers: best,
+      totalDrivers: drivers.length,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}

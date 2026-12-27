@@ -1,0 +1,170 @@
+[
+ {
+  "make": "Maruti Suzuki",
+  "models": [
+   "Alto K10",
+   "S-Presso",
+   "Celerio",
+   "WagonR",
+   "Swift",
+   "Baleno",
+   "Dzire",
+   "Ignis",
+   "Fronx",
+   "Brezza",
+   "Ciaz",
+   "Ertiga",
+   "XL6",
+   "Grand Vitara",
+   "Jimny",
+   "Eeco"
+  ]
+ },
+ {
+  "make": "Hyundai",
+  "models": [
+   "Grand i10 Nios",
+   "i20",
+   "Aura",
+   "Verna",
+   "Exter",
+   "Venue",
+   "Creta",
+   "Alcazar",
+   "Tucson"
+  ]
+ },
+ {
+  "make": "Tata",
+  "models": [
+   "Tiago",
+   "Tigor",
+   "Altroz",
+   "Punch",
+   "Nexon",
+   "Curvv",
+   "Harrier",
+   "Safari"
+  ]
+ },
+ {
+  "make": "Mahindra",
+  "models": [
+   "Bolero",
+   "XUV 3XO",
+   "Thar",
+   "Scorpio",
+   "XUV700",
+   "Marazzo"
+  ]
+ },
+ {
+  "make": "Toyota",
+  "models": [
+   "Glanza",
+   "Taisor",
+   "Rumion",
+   "Urban Cruiser Hyryder",
+   "Innova Crysta",
+   "Innova Hycross",
+   "Fortuner",
+   "Camry"
+  ]
+ },
+ {
+  "make": "Kia",
+  "models": [
+   "Sonet",
+   "Seltos",
+   "Carens",
+   "Carnival"
+  ]
+ },
+ {
+  "make": "Honda",
+  "models": [
+   "Amaze",
+   "City",
+   "Elevate",
+   "Jazz",
+   "WR-V"
+  ]
+ },
+ {
+  "make": "Renault",
+  "models": [
+   "Kwid",
+   "Triber",
+   "Kiger",
+   "Duster"
+  ]
+ },
+ {
+  "make": "Nissan",
+  "models": [
+   "Magnite",
+   "Kicks"
+  ]
+ },
+ {
+  "make": "Skoda",
+  "models": [
+   "Kylaq",
+   "Kushaq",
+   "Slavia",
+   "Octavia",
+   "Superb"
+  ]
+ },
+ {
+  "make": "Volkswagen",
+  "models": [
+   "Polo",
+   "Virtus",
+   "Taigun",
+   "Vento",
+   "Tiguan"
+  ]
+ },
+ {
+  "make": "MG",
+  "models": [
+   "Comet",
+   "Astor",
+   "Hector",
+   "ZS EV",
+   "Gloster"
+  ]
+ },
+ {
+  "make": "BMW",
+  "models": [
+   "3 Series",
+   "5 Series",
+   "X1",
+   "X3",
+   "X5"
+  ]
+ },
+ {
+  "make": "Mercedes-Benz",
+  "models": [
+   "A-Class",
+   "C-Class",
+   "E-Class",
+   "GLA",
+   "GLC",
+   "GLE"
+  ]
+ },
+ {
+  "make": "Audi",
+  "models": [
+   "A4",
+   "A6",
+   "Q3",
+   "Q5",
+   "Q7"
+  ]
+ }
+]
