@@ -9,57 +9,39 @@ const cfg = JSON.parse(readFileSync(new URL("../data/pricing.json", import.meta.
 const T0 = Date.UTC(2027, 5, 2, 4, 30); // 10:00 IST
 const iso = (ms: number) => new Date(ms).toISOString();
 const H = 3600000, M = 60000;
-const row = (o: Partial<TripRow>): TripRow => ({ status: "ongoing", trip_started_at: iso(T0), trip_paused_ms: 0, trip_pause_started_at: null, trip_finished_at: null, ...o });
+const row = (o: Partial<TripRow>): TripRow => ({ status: "ongoing", trip_started_at: iso(T0), trip_finished_at: null, ...o });
 
+test("a trip can be allowed to start at any time", () => {
+  assert.equal(earliestTripStartMs({ ...cfg, trip: { startEarlyHours: -1 } }, "2027-06-02", "10:00"), 0);
+});
 test("not started", () => {
   assert.equal(tripTimes(row({ trip_started_at: null }), T0).state, "idle");
 });
 test("running trip", () => {
   const r = tripTimes(row({}), T0 + 90 * M);
-  assert.deepEqual([r.state, r.elapsedMs, r.pausedMs, r.activeMs], ["running", 90 * M, 0, 90 * M]);
-});
-test("paused trip keeps counting the pause", () => {
-  const r = tripTimes(row({ trip_pause_started_at: iso(T0 + 60 * M) }), T0 + 100 * M);
-  assert.equal(r.state, "paused");
-  assert.equal(r.pausedMs, 40 * M);
-  assert.equal(r.activeMs, 60 * M);
-});
-test("resumed trip adds earlier pauses", () => {
-  const r = tripTimes(row({ trip_paused_ms: 20 * M }), T0 + 100 * M);
-  assert.deepEqual([r.state, r.pausedMs, r.activeMs], ["running", 20 * M, 80 * M]);
+  assert.deepEqual([r.state, r.elapsedMs], ["running", 90 * M]);
 });
 test("finished trip stops at the finish time", () => {
-  const r = tripTimes(row({ trip_finished_at: iso(T0 + 3 * H), trip_paused_ms: 30 * M }), T0 + 9 * H);
-  assert.deepEqual([r.state, r.elapsedMs, r.activeMs], ["finished", 3 * H, 2.5 * H]);
-});
-test("hourly bill leaves out paused time", () => {
-  // 5h elapsed, 1h paused -> 4h billed -> 4 x 120 = 480
-  const r = finalBill(cfg, { kind: "Hourly", trip: "Round", startedAtMs: T0, finishedAtMs: T0 + 5 * H, pausedMs: H });
-  assert.ok(!r.error);
-  if (!r.error) assert.equal(r.total, 480);
-});
-test("hourly bill can include paused time when configured", () => {
-  const c = { ...cfg, trip: { ...cfg.trip, billPaused: true } };
-  const r = finalBill(c, { kind: "Hourly", trip: "Round", startedAtMs: T0, finishedAtMs: T0 + 5 * H, pausedMs: H });
-  if (!r.error) assert.equal(r.total, 600);
+  const r = tripTimes(row({ trip_finished_at: iso(T0 + 3 * H) }), T0 + 9 * H);
+  assert.deepEqual([r.state, r.elapsedMs], ["finished", 3 * H]);
 });
 test("short trip is billed at the 4 hour minimum", () => {
-  const r = finalBill(cfg, { kind: "Hourly", trip: "Round", startedAtMs: T0, finishedAtMs: T0 + 90 * M, pausedMs: 0 });
+  const r = finalBill(cfg, { kind: "Hourly", trip: "Round", startedAtMs: T0, finishedAtMs: T0 + 90 * M });
   if (!r.error) assert.equal(r.total, 480);
 });
 test("night hours are charged by the real clock", () => {
   // starts 21:00 IST, 4 hours: 22:00-01:00 is 3 night hours -> 480 + 75
   const start = Date.UTC(2027, 5, 2, 15, 30);
-  const r = finalBill(cfg, { kind: "Hourly", trip: "Round", startedAtMs: start, finishedAtMs: start + 4 * H, pausedMs: 0 });
+  const r = finalBill(cfg, { kind: "Hourly", trip: "Round", startedAtMs: start, finishedAtMs: start + 4 * H });
   if (!r.error) assert.equal(r.total, 480 + 75);
 });
-test("multi-day is billed per calendar day and ignores pauses", () => {
-  const r = finalBill(cfg, { kind: "Day", trip: "Round", startedAtMs: T0, finishedAtMs: T0 + 50 * H, pausedMs: 10 * H });
+test("multi-day is billed per calendar day and by date", () => {
+  const r = finalBill(cfg, { kind: "Day", trip: "Round", startedAtMs: T0, finishedAtMs: T0 + 50 * H });
   if (!r.error) assert.equal(r.total, 3 * 1200);
 });
 test("single trip uses the real bus fare when given", () => {
-  const a = finalBill(cfg, { kind: "Hourly", trip: "Single", startedAtMs: T0, finishedAtMs: T0 + 4 * H, pausedMs: 0, busFare: 180 });
-  const b = finalBill(cfg, { kind: "Hourly", trip: "Single", startedAtMs: T0, finishedAtMs: T0 + 4 * H, pausedMs: 0 });
+  const a = finalBill(cfg, { kind: "Hourly", trip: "Single", startedAtMs: T0, finishedAtMs: T0 + 4 * H, busFare: 180 });
+  const b = finalBill(cfg, { kind: "Hourly", trip: "Single", startedAtMs: T0, finishedAtMs: T0 + 4 * H });
   if (!a.error && !b.error) assert.equal(b.total - a.total, 4 * 50 - 180);
 });
 test("start window and duration text", () => {

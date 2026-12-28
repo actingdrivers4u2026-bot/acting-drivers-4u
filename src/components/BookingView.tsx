@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Quote } from "@/lib/pricing/engine";
 import { kindKey } from "@/lib/render";
 import { useApp } from "./AppProvider";
-import { Breakup, Row } from "./ui";
+import { Breakup, Row, Verified } from "./ui";
 import Stars from "./Stars";
 import { hms, useTicker, type TripLive } from "./useTicker";
 import type { Line } from "@/lib/pricing/engine";
@@ -24,11 +24,11 @@ interface View {
   from: string;
   to: string;
   total: number;
-  quote: Pick<Quote, "lines" | "notes">;
+  quote: Pick<Quote, "lines" | "notes" | "returnTime">;
   cancelReason: string | null;
   cancelFee: number | null;
   cancel: { free: boolean; fee: number } | null;
-  driver: { name: string; mobile: string; is_woman: boolean; experience_years: number | null; languages: string[]; hill_experienced: boolean; hasPhoto: boolean; rating: { avg: number | null; count: number } | null; tripsCompleted: number } | null;
+  driver: { name: string; verified?: boolean; mobile: string | null; is_woman: boolean; experience_years: number | null; languages: string[]; hill_experienced: boolean; hasPhoto: boolean; rating: { avg: number | null; count: number } | null; tripsCompleted: number } | null;
 }
 
 type State = { s: "loading" } | { s: "ok"; v: View } | { s: "notfound" } | { s: "nodb" } | { s: "error" };
@@ -57,6 +57,19 @@ export default function BookingView({ refId, token }: { refId: string; token: st
       setSt((p) => (p.s === "ok" ? p : { s: "error" }));
     }
   }, [refId, token]);
+
+  // said once, right after booking
+  const [booked, setBooked] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("booked") === refId) {
+        sessionStorage.removeItem("booked");
+        setBooked(true);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [refId]);
 
   useEffect(() => {
     load();
@@ -152,11 +165,23 @@ export default function BookingView({ refId, token }: { refId: string; token: st
         <Row label={t("bkStatus")} value={t(statusKey)} />
         <Row label={t("type")} value={t(kindKey(v.kind))} />
         <Row label={v.kind === "Hourly" ? t("date") : t("dates")} value={tr.date(v.date) + (v.endDate && v.endDate !== v.date ? " - " + tr.date(v.endDate) : "") + ", " + tr.time(v.time)} />
+        {v.quote.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.quote.returnTime)}`} />}
         <Row label={t("pickup")} value={v.from} />
         <Row label={t("drop")} value={v.to} />
         <Row label={t("approx")} value={tr.money(v.total)} />
       </div>
 
+      {booked && (
+        <div className="busy done" role="dialog" aria-modal="true" aria-label={t("bkSuccess")}>
+          <div>
+            <span className="okmark" aria-hidden="true">✓</span>
+            <b>{t("bkSuccess")}</b>
+            <p className="refchip">{t("bkRef")}<strong>{refId}</strong></p>
+            <p className="hint">{t("bkDoneNote")}</p>
+            <button className="btn" type="button" autoFocus onClick={() => setBooked(false)}>{t("okBtn")}</button>
+          </div>
+        </div>
+      )}
       {v.status === "new" && wa && (
         <div className="card">
           <p className="hint">{t("bkDoneNote")}</p>
@@ -174,13 +199,16 @@ export default function BookingView({ refId, token }: { refId: string; token: st
 
       {v.driver && (
         <div className="card">
-          <h2>{t("drvDetails")}</h2>
+          <div className="headrow">
+            <h2>{t("drvDetails")}</h2>
+            {v.driver.verified && <Verified label={t("verified")} />}
+          </div>
           {v.driver.hasPhoto && (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="dphoto" alt="" src={`/api/bookings/${refId}/driver-photo?t=${encodeURIComponent(token)}`} />
           )}
           <Row label={t("name")} value={v.driver.name} />
-          <Row label={t("mobile")} value={v.driver.mobile} />
+          {v.driver.mobile && <Row label={t("mobile")} value={v.driver.mobile} />}
           <Row label={t("rOverall")} value={v.driver.rating?.avg != null ? t("drvRatingVal", { avg: v.driver.rating.avg, n: v.driver.rating.count }) : t("drvNewDriver")} />
           <Row label={t("drvTripsDone")} value={String(v.driver.tripsCompleted)} />
           {v.driver.is_woman && <Row label={t("drvPref")} value={t("drvWoman")} />}
@@ -188,15 +216,15 @@ export default function BookingView({ refId, token }: { refId: string; token: st
           {v.driver.languages.length > 0 && <Row label={t("drvLangs")} value={v.driver.languages.map((l) => t(l)).join(", ")} />}
           {v.driver.hill_experienced && <Row label={t("drvHill")} value={t("drvYes")} />}
           <p className="hint">✅ {t("drvVerified")}</p>
-          <a className="btn" href={`tel:+${cfg.business.countryCode}${v.driver.mobile}`}>{t("drvCall")}</a>
+          {v.driver.mobile && <a className="btn" href={`tel:+${cfg.business.countryCode}${v.driver.mobile}`}>{t("drvCall")}</a>}
         </div>
       )}
 
       {v.status === "ongoing" && (
         <div className="card">
           <h2>{t("tripOngoingCust")}</h2>
-          <p className={v.live.state === "paused" ? "timer pause" : "timer"}>{hms(tk.elapsed)}</p>
-          <p className="hint" style={{ textAlign: "center" }}>{t(v.live.state === "paused" ? "tripPaused" : "tripRunning")}</p>
+          <p className="timer">{hms(tk.elapsed)}</p>
+          <p className="hint" style={{ textAlign: "center" }}>{t("tripRunning")}</p>
         </div>
       )}
 

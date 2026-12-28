@@ -41,7 +41,8 @@
     "extraHourRate": 150
   },
   "billing": {
-    "stepMinutes": 30
+    "stepMinutes": 30,
+    "graceMinutes": 15
   },
   "extras": [
     {
@@ -53,10 +54,10 @@
     }
   ],
   "returnFare": {
-    "perHour": 50
+    "perHour": 50,
+    "hoursPct": 100
   },
   "trip": {
-    "billPaused": false,
     "startEarlyHours": 1
   }
 }

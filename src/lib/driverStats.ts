@@ -5,12 +5,11 @@ export interface StatRow {
   paid_at: string | null;
   trip_started_at: string | null;
   trip_finished_at: string | null;
-  trip_paused_ms: number | null;
 }
 
 export interface Period {
   trips: number;
-  /** driving hours, pauses left out, to one decimal */
+  /** trip hours, to one decimal */
   hours: number;
   /** final bills of the finished trips */
   billed: number;
@@ -24,7 +23,7 @@ export function driverStats(rows: StatRow[], today: string): { month: Period; al
     let billed = 0;
     for (const r of list) {
       billed += r.final_total ?? 0;
-      const worked = Date.parse(r.trip_finished_at ?? "") - Date.parse(r.trip_started_at ?? "") - (r.trip_paused_ms ?? 0);
+      const worked = Date.parse(r.trip_finished_at ?? "") - Date.parse(r.trip_started_at ?? "");
       if (worked > 0) ms += worked;
     }
     return { trips: list.length, hours: Math.round(ms / 360000) / 10, billed };

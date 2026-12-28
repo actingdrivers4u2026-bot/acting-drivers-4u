@@ -8,7 +8,7 @@ import { PageLoader } from "@/components/Loader";
 
 interface Live {
   ref: string; kind: string; district: string | null; name: string; mobile: string; pickup: string; drop_location: string;
-  state: "running" | "paused"; elapsedMs: number; activeMs: number; drivers: { name: string; mobile: string } | null;
+  elapsedMs: number; drivers: { name: string; mobile: string } | null;
 }
 interface Data {
   stats: {
@@ -56,8 +56,9 @@ function View() {
     <>
       <div style={grid}>
         <Tile n={s.bookings.today} label="Trips today" href="/admin/bookings" />
-        <Tile n={s.bookings.ongoing} label="Running now" />
-        <Tile n={s.bookings.new} label="Need a driver" href="/admin/bookings" warn={s.bookings.new > 0} />
+        <Tile n={s.bookings.ongoing} label="Running now" href="/admin/bookings?status=ongoing" />
+        <Tile n={s.bookings.new} label="Need a driver" href="/admin/bookings?status=new" warn={s.bookings.new > 0} />
+        <Tile n={s.bookings.assigned} label="Assigned, not started" href="/admin/bookings?status=assigned" />
         <Tile n={s.people.customers} label="Customers" />
         <Tile n={s.people.drivers} label="Drivers" href="/admin/drivers" />
         <Tile n={s.drivers.approved} label="Active drivers" href="/admin/drivers" />
@@ -71,7 +72,7 @@ function View() {
         {d.live.length === 0 && <p className="hint">No trip is running right now.</p>}
         {d.live.map((t) => (
           <div key={t.ref} style={{ marginBottom: 14 }}>
-            <Row label={`${t.ref} · ${t.state === "paused" ? "Paused" : "Running"}`} value={fmtMs(t.activeMs + (t.state === "running" ? tick * 1000 : 0))} />
+            <Row label={`${t.ref} · Running`} value={fmtMs(t.elapsedMs + tick * 1000)} />
             <Row label={t.drivers?.name ?? "-"} value={t.drivers?.mobile ?? ""} />
             <Row label={t.name} value={t.mobile} />
             <p className="hint" style={{ margin: "0 0 6px" }}>{t.pickup} → {t.drop_location}</p>

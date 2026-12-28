@@ -17,6 +17,11 @@ function List({ me }: { me: Me }) {
   const [district, setDistrict] = useState("");
   const [q, setQ] = useState("");
   const [typed, setTyped] = useState("");
+  // A dashboard tile opens this page straight on its list.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("status");
+    if (asked) setStatus(asked);
+  }, []);
 
   // Waits for a pause in typing before searching.
   useEffect(() => {
@@ -38,7 +43,7 @@ function List({ me }: { me: Me }) {
           <label><span>Status</span>
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All</option>
-              {["new", "assigned", "ongoing", "completed", "cancelled"].map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+              {["new", "assigned", "ongoing", "completed", "cancelled"].map((s) => <option key={s} value={s}>{s === "new" ? "Need a driver" : s === "assigned" ? "Assigned, not started" : STATUS_LABEL[s]}</option>)}
             </select></label>
           {me.role === "area" ? (
             <label><span>District</span>

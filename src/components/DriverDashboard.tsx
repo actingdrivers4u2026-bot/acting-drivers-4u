@@ -6,7 +6,7 @@ import type { Summary } from "@/lib/rating";
 import type { driverStats } from "@/lib/driverStats";
 import BackToCustomer from "./BackToCustomer";
 import { useApp } from "./AppProvider";
-import { Row } from "./ui";
+import { Row, Verified } from "./ui";
 import DriverTripCard, { type DriverTripSummary } from "./DriverTripCard";
 import { PageLoader } from "@/components/Loader";
 
@@ -113,7 +113,10 @@ export default function DriverDashboard() {
         </div>
       )}
       <div className="card">
-        <h2>{t("stMonth")}</h2>
+        <div className="headrow">
+          <h2>{t("stMonth")}</h2>
+          <Verified label={t("verified")} />
+        </div>
         <p className="hint">{t("drvRankHint")}</p>
         <div className="stats">
           {([["🚗", String(d.stats.month.trips), "stTrips"], ["⏱️", String(d.stats.month.hours), "stHours"], ["💰", tr.money(d.stats.month.billed), "stBilled"], ["📅", String(d.stats.upcoming), "stUpcoming"]] as const).map(([icon, value, label]) => (

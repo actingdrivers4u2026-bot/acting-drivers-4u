@@ -89,14 +89,12 @@ export interface StoredBooking extends Omit<BookingRow, "quote"> {
   insurance_expiry?: string | null;
   insurer?: string | null;
   policy_no?: string | null;
-  quote: { lines: unknown[]; notes: unknown[] };
+  quote: { lines: unknown[]; notes: unknown[]; days?: number | null; returnTime?: string };
   id: number;
   driver_id: number | null;
   name: string;
   mobile: string;
   trip_started_at: string | null;
-  trip_paused_ms: number | null;
-  trip_pause_started_at: string | null;
   trip_finished_at: string | null;
   final_total: number | null;
   final_quote: { lines: unknown[] } | null;
@@ -108,6 +106,7 @@ export interface StoredBooking extends Omit<BookingRow, "quote"> {
   drivers: {
     id: number;
     name: string;
+    status: string;
     mobile: string;
     is_woman: boolean;
     experience_years: number | null;
@@ -120,7 +119,7 @@ export interface StoredBooking extends Omit<BookingRow, "quote"> {
 
 export async function getBookingByRef(ref: string): Promise<StoredBooking | null> {
   if (!dbEnabled()) return null;
-  const res = await rest(`bookings?ref=eq.${encodeURIComponent(ref)}&select=*,drivers!bookings_driver_id_fkey(id,name,mobile,is_woman,experience_years,languages,hill_experienced,photo_path,thumb_path)&limit=1`, {
+  const res = await rest(`bookings?ref=eq.${encodeURIComponent(ref)}&select=*,drivers!bookings_driver_id_fkey(id,name,mobile,status,is_woman,experience_years,languages,hill_experienced,photo_path,thumb_path)&limit=1`, {
     cache: "no-store",
   });
   const rows = (await res.json()) as StoredBooking[];
@@ -371,17 +370,10 @@ export async function logTripEvent(ref: string, type: string, at: string): Promi
 }
 
 export const startTrip = (ref: string, at: string) => patchIf(ref, "status=eq.assigned", { status: "ongoing", trip_started_at: at });
-export const pauseTrip = (ref: string, at: string) =>
-  patchIf(ref, "status=eq.ongoing&trip_pause_started_at=is.null", { trip_pause_started_at: at });
-export const resumeTrip = (ref: string, pauseStartedAt: string, pausedMs: number) =>
-  patchIf(ref, `status=eq.ongoing&trip_pause_started_at=eq.${encodeURIComponent(pauseStartedAt)}`, {
-    trip_pause_started_at: null,
-    trip_paused_ms: pausedMs,
-  });
 export const finishTrip = (
   ref: string,
-  body: { trip_finished_at: string; trip_paused_ms: number; final_total: number; final_quote: unknown; trip_inputs: unknown },
-) => patchIf(ref, "status=eq.ongoing", { ...body, status: "completed", trip_pause_started_at: null });
+  body: { trip_finished_at: string; final_total: number; final_quote: unknown; trip_inputs: unknown },
+) => patchIf(ref, "status=eq.ongoing", { ...body, status: "completed" });
 export const markPaid = (ref: string, method: string, at: string) =>
   patchIf(ref, "status=eq.completed&paid_at=is.null", { paid_method: method, paid_at: at });
 
@@ -416,7 +408,7 @@ export async function listDriverTrips(driverId: number, group: TripGroup, page =
 export async function listDriverStatRows(driverId: number): Promise<StatRow[]> {
   const res = await rest(
     `bookings?driver_id=eq.${driverId}&status=in.(assigned,completed)&order=start_date.desc&limit=1000` +
-      `&select=status,start_date,final_total,paid_at,trip_started_at,trip_finished_at,trip_paused_ms`,
+      `&select=status,start_date,final_total,paid_at,trip_started_at,trip_finished_at`,
     { cache: "no-store" },
   );
   return (await res.json()) as StatRow[];

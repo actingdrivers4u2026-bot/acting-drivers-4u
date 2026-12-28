@@ -1,5 +1,6 @@
 "use client";
 
+import { BusyOverlay } from "./Loader";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CarMake } from "@/lib/cars";
 import type { PricingConfig } from "@/lib/pricing/engine";
@@ -102,7 +103,10 @@ export function AppProvider({
     }
   }, []);
 
+  const [leaving, setLeaving] = useState(false);
   const logout = useCallback(async () => {
+    setLeaving(true);
+    const seen = new Promise((done) => setTimeout(done, 600)); // long enough to be noticed
     // This phone stops getting this person's push notifications.
     try {
       const token = localStorage.getItem("push_token");
@@ -114,7 +118,9 @@ export function AppProvider({
       /* ignore */
     }
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    await seen;
     setUser(null);
+    setLeaving(false);
   }, []);
 
   useEffect(() => {
@@ -191,5 +197,5 @@ export function AppProvider({
   const trEn = useMemo(() => makeTranslator(cfg, dicts, "en"), [cfg, dicts]);
 
   const value: Ctx = { cars, districts, user, refreshUser, logout, cfg, places, langs, langNames, lang, setLang, tr, trEn, draft, setDraft, bookings, addBooking };
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+  return <AppCtx.Provider value={value}>{children}<BusyOverlay show={leaving} /></AppCtx.Provider>;
 }

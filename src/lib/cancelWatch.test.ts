@@ -19,6 +19,7 @@ test("the number is shown an hour before, or from when the trip may be started",
   const start = Date.UTC(2027, 0, 1, 10);
   assert.equal(contactFromMs(start, start), start - 3600000);
   assert.equal(contactFromMs(start, start - 7200000), start - 7200000);
+  assert.equal(contactFromMs(start, 0), start - 3600000); // "start at any time" does not show the number early
   assert.equal(contactOpen("assigned", start, start - 1), false);
   assert.equal(contactOpen("assigned", start, start), true);
   assert.equal(contactOpen("ongoing", start, 0), true);

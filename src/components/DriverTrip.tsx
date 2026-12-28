@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
 import { kindKey } from "@/lib/render";
+import { SAFETY_TEXT, voiceOrder } from "@/lib/voice";
 import { useApp } from "./AppProvider";
 import { Breakup, Row } from "./ui";
 import { hms, useTicker, type TripLive } from "./useTicker";
@@ -19,13 +20,17 @@ interface View {
   date: string;
   time: string;
   endDate: string | null;
+  returnTime: string | null;
   from: string;
   to: string;
   car: string;
   gear: string;
   vehicleNo: string | null;
   customer: { name: string; mobile: string | null };
+  driverLanguages: string[];
   total: number;
+  /** price breakup of the estimate */
+  estimate: unknown[];
   canStartAt: string;
   today: string;
   trip: TripLive;
@@ -67,11 +72,46 @@ export default function DriverTrip({ refId }: { refId: string }) {
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, [user, load]);
 
-  // Recorded files in public/voice/<language>.m4a; English if that language has none yet.
-  const playSafety = () => {
-    const play = (l: string) => new Audio(`/voice/${l}.m4a`).play();
-    play(lang).catch(() => play("en").catch(() => {}));
+  // Heard in the language it is shown in (the recording in public/voice, else the phone's own voice); in English when there is neither.
+  const [playing, setPlaying] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const spoken = voiceOrder(lang, v?.driverLanguages ?? [])[0];
+  const stopVoice = useCallback(() => {
+    audio.current?.pause();
+    audio.current = null;
+    window.speechSynthesis?.cancel(); // missing inside the Android app
+    setPlaying(false);
+  }, []);
+  const playSafety = async () => {
+    stopVoice();
+    setPlaying(true);
+    const a = new Audio(`/voice/${spoken}.m4a`);
+    a.onended = () => setPlaying(false);
+    audio.current = a;
+    try {
+      return await a.play();
+    } catch {
+      if (audio.current !== a) return; // stopped while it was loading
+    }
+    const synth = window.speechSynthesis;
+    const voice = synth?.getVoices().find((x) => x.lang.toLowerCase().startsWith(spoken));
+    if (!synth || !voice) {
+      const english = new Audio("/voice/en.m4a");
+      english.onended = () => setPlaying(false);
+      audio.current = english;
+      return english.play().catch(() => setPlaying(false));
+    }
+    const say = new SpeechSynthesisUtterance(SAFETY_TEXT[spoken] ?? SAFETY_TEXT.en);
+    say.voice = voice;
+    say.lang = voice.lang;
+    say.onend = () => setPlaying(false);
+    synth.speak(say);
   };
+  // some browsers list their voices only after being asked once; the voice stops when the page is left
+  useEffect(() => {
+    window.speechSynthesis?.getVoices();
+    return stopVoice;
+  }, [stopVoice]);
 
   const act = async (action: string, body?: object) => {
     if (busy) return;
@@ -116,6 +156,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
       <div className="card">
         <h2>{v.ref} · {t(kindKey(v.kind))}</h2>
         <Row label={t("date")} value={tr.date(v.date) + (v.endDate && v.endDate !== v.date ? " - " + tr.date(v.endDate) : "") + ", " + tr.time(v.time)} />
+        {v.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.returnTime)}`} />}
         <Row label={t("pickup")} value={v.from} />
         <Row label={t("drop")} value={v.to} />
         <Row label={t("ttype")} value={t(v.tripType === "Round" ? "round" : "single")} />
@@ -131,29 +172,30 @@ export default function DriverTrip({ refId }: { refId: string }) {
         )}
       </div>
 
-      {(st === "running" || st === "paused") && (
+      {(v.status === "assigned" || v.status === "ongoing") && (
         <div className="card">
-          <h2>{t(st === "paused" ? "tripPaused" : "tripRunning")}</h2>
-          <p className={st === "paused" ? "timer pause" : "timer"}>{hms(tk.elapsed)}</p>
-          <Row label={t("tripPausedTime")} value={hms(tk.paused)} />
-          {!finishing && (
-            <>
-              <p className="hint">{t("tripVoice")}</p>
-              <button className="btn alt" type="button" onClick={playSafety}>🔊 {t("tripVoicePlay")}</button>
-              {st === "running" ? (
-                <button className="btn alt" type="button" disabled={busy} onClick={() => act("pause")}>{t("tripPause")}</button>
-              ) : (
-                <button className="btn" type="button" disabled={busy} onClick={() => act("resume")}>{t("tripResume")}</button>
-              )}
-              <button className="btn danger" type="button" disabled={busy} onClick={() => setFinishing(true)}>{t("tripFinish")}</button>
-            </>
-          )}
+          <h2>{t("approx")}</h2>
+          <Breakup lines={v.estimate as Line[]} total={v.total} totalKey="approx" />
+          <p className="hint">{t("estNote")}</p>
+        </div>
+      )}
+
+      {st === "running" && (
+        <div className="card">
+          <h2>{t("tripRunning")}</h2>
+          <p className="timer">{hms(tk.elapsed)}</p>
+            <p className="hint" lang={spoken}>{spoken === lang ? t("tripVoice") : (SAFETY_TEXT[spoken] ?? t("tripVoice"))}</p>
+            <button className="btn alt" type="button" onClick={playing ? stopVoice : playSafety}>{playing ? "⏹ " + t("voiceStop") : "🔊 " + t("tripVoicePlay")}</button>
+            <button className="btn danger" type="button" disabled={busy} onClick={() => setFinishing(true)}>{t("tripFinish")}</button>
         </div>
       )}
 
       {finishing && (
-        <div className="card">
-          <h2>{t("tripFinishAsk")}</h2>
+        <div className="busy done" role="alertdialog" aria-modal="true" aria-label={t("tripFinishAsk")} onKeyDown={(e) => e.key === "Escape" && setFinishing(false)}>
+          <div>
+          <span className="okmark warn" aria-hidden="true">🏁</span>
+          <b>{t("tripFinishAsk")}</b>
+          <p className="timer">{hms(tk.elapsed)}</p>
           {v.tripType === "Single" && (
             <label><span>{t("tripBusFare")} ({tr.money(0).replace(/[\d.,]/g, "")})</span>
               <input type="number" min={0} inputMode="numeric" value={bus} onChange={(e) => setBus(e.target.value)} /></label>
@@ -162,8 +204,10 @@ export default function DriverTrip({ refId }: { refId: string }) {
             <label><span>{t("tripExtraH")}</span>
               <input type="number" min={0} step={0.5} inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} /></label>
           )}
-          <button className="btn danger" type="button" disabled={busy} onClick={() => act("finish", { busFare: bus ? Number(bus) : undefined, extraHours: extra ? Number(extra) : undefined })}>{t("tripFinish")}</button>
-          <button className="btn alt" type="button" onClick={() => setFinishing(false)}>{t("cancelKeep")}</button>
+          <button className="btn danger" type="button" disabled={busy} onClick={() => act("finish", { busFare: bus ? Number(bus) : undefined, extraHours: extra ? Number(extra) : undefined })}>{busy ? t("pleaseWait") : t("tripFinish")}</button>
+          <button className="btn alt" type="button" autoFocus disabled={busy} onClick={() => setFinishing(false)}>{t("tripKeep")}</button>
+          {msg && <p className="hint err">{msg}</p>}
+          </div>
         </div>
       )}
 
@@ -201,7 +245,6 @@ export default function DriverTrip({ refId }: { refId: string }) {
           <h2>{t("tripBill")}</h2>
           <Breakup lines={final.lines as Line[]} total={final.total} totalKey="finalTotal" />
           <Row label={t("tripTime")} value={hms(v.trip.elapsedMs)} />
-          <Row label={t("tripPausedTime")} value={hms(v.trip.pausedMs)} />
           <p className="big">{t("tripCollect", { amount: tr.money(final.total) })}</p>
           {final.paid ? (
             <p className="hint">✅ {t(final.paidMethod === "upi" ? "paidUpi" : "paidCash")}</p>

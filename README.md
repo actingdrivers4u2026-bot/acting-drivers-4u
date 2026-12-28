@@ -83,16 +83,15 @@ account automatically. Their booking history is listed under Bookings. A login i
 ## Driver trips, bill and ratings
 
 - An approved driver opens **Profile > Driver dashboard**, sees assigned trips, and on the trip screen taps
-  **Start**, **Pause**, **Resume**, **Finish**. Start is allowed from `trip.startEarlyHours` (default 1 hour) before the
+  **Start**, **Finish**. Start is allowed from `trip.startEarlyHours` (default 1 hour) before the
   booked time. All times come from the server clock, not the phone.
-- **Finish** calculates the final bill. Hourly trips are billed on trip time with paused time left out
-  (set `trip.billPaused: true` in `src/data/pricing.json` to charge paused time too). Multi-day and hill trips are billed per
-  calendar day and ignore pauses. The driver can enter the real bus fare (single trips) and extra hours (multi-day).
+- **Finish** calculates the final bill. Hourly trips are billed on trip time, start to finish.
+  Multi-day and hill trips are billed per calendar day. The driver can enter the real bus fare (single trips) and extra hours (multi-day).
 - The customer sees the live timer, then the final bill and the amount to pay the driver directly (cash or UPI).
   The driver taps "Cash received" or "UPI received". The app does not take payments.
 - After the trip the customer rates 5 things (safe driving, punctuality, behaviour, care of the car, overall) and may add a
   comment. Drivers see their averages and recent anonymous comments. Customers see the assigned driver's average rating and trips completed.
-- Every start/pause/resume/finish is also written to `trip_events` for disputes. To hide an abusive comment,
+- Every start and finish is also written to `trip_events` for disputes. To hide an abusive comment,
   set `hidden = true` on that row in `ratings`.
 - **Risk to know:** the bill depends on the driver pressing the buttons. The customer sees the timer and bill live and can call
   you if it looks wrong. Check `trip_events` when there is a dispute.

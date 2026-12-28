@@ -1,4 +1,4 @@
-import type { Line, PackageKind, PricingConfig, Quote, TripType } from "./pricing/engine";
+import { dayCount, type Line, type PackageKind, type PricingConfig, type Quote, type TripType } from "./pricing/engine.ts";
 import type { Translator } from "./i18n";
 
 export interface Trip {
@@ -9,6 +9,8 @@ export interface Trip {
   time: string;
   hours?: number;
   endDate?: string;
+  /** multi-day and hill: approximate time of return */
+  endTime?: string;
   district: string;
   /** the place picked for pickup; `from` contains it */
   area?: string;
@@ -43,7 +45,8 @@ export function summaryRows(tr: Translator, r: Trip, q: Quote): [string, string]
     if (q.overDay) rows.push([t("bill"), t("oneday")]);
   } else {
     const range = tr.date(r.date) + (r.endDate && r.endDate !== r.date ? " - " + tr.date(r.endDate) : "");
-    rows.push([t("dates"), range], [t("days"), String(q.days)], [t("starttime"), tr.time(r.time)]);
+    rows.push([t("dates"), range], [t("days"), String(dayCount(r.date, r.endDate || r.date))], [t("starttime"), tr.time(r.time)]);
+    if (q.returnTime) rows.push([t("returnTime"), `${tr.date(r.endDate || r.date)}, ${tr.time(q.returnTime)}`]);
   }
   rows.push(
     [t("district"), r.district],

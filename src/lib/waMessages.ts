@@ -7,6 +7,7 @@ export interface WaBooking {
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
   endDate: string | null;
+  returnTime?: string;
   hours: number | null;
   from: string;
   to: string;
@@ -41,6 +42,8 @@ function when(lang: WaLang, date: string, time: string): string {
   return `${dow}, ${d} ${MONTHS[m - 1]} ${y}, ${h12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`;
 }
 
+const back = (lang: WaLang, b: WaBooking) => (b.returnTime ? [`↩️ ${lang === "ta" ? "திரும்பும் நேரம் (தோராயம்)" : "Return (approx)"}: ${when(lang, b.endDate ?? b.date, b.returnTime)}`] : []);
+
 function length(lang: WaLang, b: WaBooking): string {
   if (b.kind === "Hourly") return b.hours ? (lang === "ta" ? `${b.hours} மணி நேரம்` : `${b.hours} hours`) : "";
   return b.endDate && b.endDate !== b.date ? (lang === "ta" ? `${b.date} முதல் ${b.endDate} வரை` : `${b.date} to ${b.endDate}`) : lang === "ta" ? "1 நாள்" : "1 day";
@@ -60,6 +63,7 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
       `📞 மொபைல்: ${b.driver.mobile}`,
       ``,
       `🗓 ${when(lang, b.date, b.time)}`,
+      ...back(lang, b),
       `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
       `📍 பிக்அப்: ${b.from}`,
       `🏁 டிராப்: ${b.to}`,
@@ -78,6 +82,7 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
     `📞 Mobile: ${b.driver.mobile}`,
     ``,
     `🗓 ${when(lang, b.date, b.time)}`,
+    ...back(lang, b),
     `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
     `📍 Pickup: ${b.from}`,
     `🏁 Drop: ${b.to}`,
@@ -100,6 +105,7 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
       `📞 வாடிக்கையாளர் எண் பயணத்துக்கு 1 மணி நேரம் முன் ஆப்பில் தெரியும்.`,
       ``,
       `🗓 ${when(lang, b.date, b.time)}`,
+      ...back(lang, b),
       `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
       `📍 பிக்அப்: ${b.from}`,
       `🏁 டிராப்: ${b.to}`,
@@ -117,6 +123,7 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
     `📞 The customer's number shows in the app 1 hour before the trip.`,
     ``,
     `🗓 ${when(lang, b.date, b.time)}`,
+    ...back(lang, b),
     `🚘 ${trip}${length(lang, b) ? ", " + length(lang, b) : ""}`,
     `📍 Pickup: ${b.from}`,
     `🏁 Drop: ${b.to}`,

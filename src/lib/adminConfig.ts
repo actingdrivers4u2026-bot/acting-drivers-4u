@@ -27,9 +27,12 @@ export function mergePricing(current: PricingConfig, input: unknown): { ok: true
   if (!isNum(i.night?.perHour, 0, 100000) || !isInt(i.night?.startHour, 0, 23) || !isInt(i.night?.endHour, 0, 23)) return bad("INVALID_NIGHT");
   if (!isNum(i.returnFare?.perHour, 0, 100000)) return bad("INVALID_RETURN_FARE");
   if (![15, 30, 60].includes(i.billing?.stepMinutes)) return bad("INVALID_STEP");
+  const grace = i.billing?.graceMinutes ?? current.billing.graceMinutes ?? 15;
+  const share = i.returnFare?.hoursPct ?? current.returnFare.hoursPct ?? 100;
+  if (!isNum(grace, 0, 60) || ![0, 50, 100].includes(share)) return bad("INVALID_STEP");
   if (!isNum(i.leadHours, 0, 72)) return bad("INVALID_LEAD");
   if (!isNum(i.cancel?.freeBeforeHours, 0, 72) || !isNum(i.cancel?.fee, 0, 100000)) return bad("INVALID_CANCEL");
-  if (typeof i.trip?.billPaused !== "boolean" || !isNum(i.trip?.startEarlyHours, 0, 24)) return bad("INVALID_TRIP");
+  if (!(i.trip?.startEarlyHours === -1 || isNum(i.trip?.startEarlyHours, 0, 24))) return bad("INVALID_TRIP");
   const p = (o: { price: number; hours: number; extraHourRate: number }) => ({ price: o.price, hours: o.hours, extraHourRate: o.extraHourRate });
   return {
     ok: true,
@@ -40,11 +43,11 @@ export function mergePricing(current: PricingConfig, input: unknown): { ok: true
       fullDay: p(i.fullDay),
       hillStation: p(i.hillStation),
       night: { perHour: i.night.perHour, startHour: i.night.startHour, endHour: i.night.endHour },
-      returnFare: { perHour: i.returnFare.perHour },
-      billing: { stepMinutes: i.billing.stepMinutes },
+      returnFare: { perHour: i.returnFare.perHour, hoursPct: share },
+      billing: { stepMinutes: i.billing.stepMinutes, graceMinutes: grace },
       leadHours: i.leadHours,
       cancel: { freeBeforeHours: i.cancel.freeBeforeHours, fee: i.cancel.fee },
-      trip: { billPaused: i.trip.billPaused, startEarlyHours: i.trip.startEarlyHours },
+      trip: { startEarlyHours: i.trip.startEarlyHours },
     },
   };
 }

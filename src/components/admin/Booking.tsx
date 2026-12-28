@@ -25,7 +25,8 @@ interface Detail {
     ref: string; status: string; kind: string; tripType: string; pref: string; district: string | null; date: string; time: string; endDate: string | null; hours: number | null;
     from: string; to: string; customer: { name: string; mobile: string }; car: string; gear: string; vehicleNo: string | null; papersAt: string | null; insuranceExpiry: string | null; insurer: string | null; policyNo: string | null; insuredAt: string | null; total: number; cancelReason: string | null;
     driver: { id: number; name: string; mobile: string } | null;
-    live: { state: string; startedAt: string | null; activeMs: number; pausedMs: number; serverNow: number; final: { total: number; lines: unknown[]; paid: boolean; paidMethod: string | null } | null };
+    quote?: { returnTime?: string; lines?: Line[] };
+    live: { state: string; startedAt: string | null; elapsedMs: number; serverNow: number; final: { total: number; lines: unknown[]; paid: boolean; paidMethod: string | null } | null };
   };
   events: { type: string; at: string }[];
   rating: Record<string, number | string | boolean | null> | null;
@@ -40,6 +41,7 @@ function View({ refId }: { refId: string }) {
   const [fail, setFail] = useState(false);
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [justAssigned, setJustAssigned] = useState(false);
   const [waLang, setWaLang] = useState<WaLang>("en");
   const [otherNo, setOtherNo] = useState("");
@@ -63,7 +65,7 @@ function View({ refId }: { refId: string }) {
     load();
   };
   const removeDriver = async () => {
-    if (!confirm(`Remove ${b.driver?.name} from this booking? Call the customer if a new driver will take time.`)) return;
+    setRemoving(false);
     setMsg("");
     const r = await call<{ error?: string }>(`/api/admin/bookings/${refId}/assign`, { remove: true });
     if (r.ok) setJustAssigned(false);
@@ -77,7 +79,7 @@ function View({ refId }: { refId: string }) {
   };
   // Messages are built from the booking as it is now, so they are right after a driver change too.
   const waBooking = b.driver
-    ? { ref: b.ref, kind: b.kind, tripType: b.tripType, date: b.date, time: b.time, endDate: b.endDate, hours: b.hours, from: b.from, to: b.to, car: b.car, gear: b.gear, total: b.total, customer: b.customer, driver: b.driver }
+    ? { ref: b.ref, kind: b.kind, tripType: b.tripType, date: b.date, time: b.time, endDate: b.endDate, returnTime: b.quote?.returnTime, hours: b.hours, from: b.from, to: b.to, car: b.car, gear: b.gear, total: b.total, customer: b.customer, driver: b.driver }
     : null;
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
   const cc = cfg.business.countryCode;
@@ -92,6 +94,7 @@ function View({ refId }: { refId: string }) {
         <Row label="District" value={b.district ?? "-"} />
         <Row label="Type" value={`${b.kind}, ${b.tripType}, ${b.pref === "Woman" ? "woman driver" : "any driver"}`} />
         <Row label="When" value={b.date + (b.endDate && b.endDate !== b.date ? " to " + b.endDate : "") + " " + b.time} />
+        {b.quote?.returnTime && <Row label="Return (approx)" value={(b.endDate ?? b.date) + " " + b.quote.returnTime} />}
         <Row label="Pickup" value={b.from} />
         <Row label="Drop" value={b.to} />
         <Row label="Customer" value={b.customer.name} />
@@ -103,16 +106,29 @@ function View({ refId }: { refId: string }) {
         {b.policyNo && <Row label="Policy number" value={b.policyNo} />}
         {b.insuranceExpiry && <Row label="Insurance valid until" value={b.insuranceExpiry} />}
         <Row label="Car insurance" value={b.insuredAt ? "Customer confirmed, " + when(b.insuredAt) : "Not recorded"} />
-        <Row label="Estimate" value={"₹" + b.total} />
+        {b.quote?.lines ? <Breakup lines={b.quote.lines} total={b.total} totalKey="approx" /> : <Row label="Estimate" value={"₹" + b.total} />}
         {b.cancelReason && <Row label="Cancelled" value={b.cancelReason} />}
         {b.driver && <Row label="Driver" value={`${b.driver.name} · ${b.driver.mobile}`} />}
         {b.driver && b.status === "assigned" && (
           <>
             <button className="btn alt" type="button" onClick={() => document.getElementById("pick-driver")?.scrollIntoView({ behavior: "smooth" })}>Change driver</button>
-            <button className="btn danger" type="button" onClick={removeDriver}>Remove driver</button>
+            <button className="btn danger" type="button" onClick={() => setRemoving(true)}>Remove driver</button>
           </>
         )}
       </div>
+
+      {removing && b.driver && (
+        <div className="busy done" role="alertdialog" aria-modal="true" aria-label="Remove driver" onKeyDown={(e) => e.key === "Escape" && setRemoving(false)}>
+          <div>
+            <span className="okmark warn" aria-hidden="true">!</span>
+            <b>Remove driver?</b>
+            <p className="refchip">{b.driver.mobile}<strong>{b.driver.name}</strong></p>
+            <p className="hint">{b.ref} goes back to New, and the driver is told. Call the customer if a new driver will take time.</p>
+            <button className="btn danger" type="button" onClick={removeDriver}>Yes, remove</button>
+            <button className="btn alt" type="button" autoFocus onClick={() => setRemoving(false)}>Keep driver</button>
+          </div>
+        </div>
+      )}
 
       {waBooking && (b.status === "assigned" || b.status === "ongoing") && (
         <div className="card">
@@ -206,12 +222,11 @@ function View({ refId }: { refId: string }) {
         </div>
       )}
 
-      {(b.live.state === "running" || b.live.state === "paused") && (
+      {b.live.state === "running" && (
         <div className="card">
-          <h2>Trip {b.live.state === "paused" ? "paused" : "running"}</h2>
+          <h2>Trip running</h2>
           <Row label="Started" value={b.live.startedAt ? when(b.live.startedAt) : "-"} />
-          <Row label="Driving time so far" value={fmtMs(b.live.activeMs)} />
-          <Row label="Paused time" value={fmtMs(b.live.pausedMs)} />
+          <Row label="Driving time so far" value={fmtMs(b.live.elapsedMs)} />
           <p className="hint">Refresh the page to see the latest time.</p>
         </div>
       )}

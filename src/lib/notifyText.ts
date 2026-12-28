@@ -62,8 +62,8 @@ export function notifyText(kind: NKind, lang: NLang, i: NInput): NText {
           ? { title: "டிரைவர் ஒதுக்கப்பட்டார் 🚗", body: `${i.driverName} உங்கள் புக்கிங் ${ref} க்கு (${when}) ஒதுக்கப்பட்டுள்ளார்.${askedTa(i)} விவரம் பார்க்கவும்.` }
           : { title: "Driver assigned 🚗", body: `${i.driverName} will drive you on ${when} (booking ${ref}).${askedEn(i)} Tap to see details.` };
       return ta
-        ? { title: "புதிய டிரிப் ஒதுக்கப்பட்டது", body: `${when}. ${route(b!)}. வாடிக்கையாளர்: ${i.customerName ?? ""}` }
-        : { title: "New trip assigned", body: `${when}. ${route(b!)}. Customer: ${i.customerName ?? ""}` };
+        ? { title: "புதிய டிரிப் ஒதுக்கப்பட்டது", body: `${when}. ${route(b!)}. வாடிக்கையாளர்: ${i.customerName ?? ""}${i.amount ? `. தோராயக் கட்டணம் ₹${i.amount}` : ""}` }
+        : { title: "New trip assigned", body: `${when}. ${route(b!)}. Customer: ${i.customerName ?? ""}${i.amount ? `. Estimated price ₹${i.amount}` : ""}` };
     case "driver_changed":
       return ta
         ? { title: "டிரைவர் மாற்றப்பட்டார்", body: `புக்கிங் ${ref} க்கு இப்போது ${i.driverName} ஒதுக்கப்பட்டுள்ளார்.` }

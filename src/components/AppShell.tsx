@@ -85,9 +85,6 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
           {langNames[next]}
         </button>
         <Bell />
-        <a className="ib" href={`tel:+${cfg.business.phone}`} aria-label="Call">
-          📞
-        </a>
       </div>
       <PushSetup />
       {leaving ? <PageLoader /> : children}

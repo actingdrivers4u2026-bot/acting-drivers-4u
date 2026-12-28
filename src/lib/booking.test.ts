@@ -71,7 +71,7 @@ test("whatsapp text is complete and in english", () => {
 });
 
 test("summary rows exist for multi-day trips in tamil", () => {
-  const r = parseBooking(cfg, { ...good, kind: "Hill", endDate: "2027-06-04", hours: undefined }, now);
+  const r = parseBooking(cfg, { ...good, kind: "Hill", endDate: "2027-06-04", endTime: "18:00", hours: undefined }, now);
   assert.ok(r.ok);
   if (!r.ok) return;
   const rows = summaryRows(makeTranslator(cfg, dicts, "ta"), r.value, r.quote);

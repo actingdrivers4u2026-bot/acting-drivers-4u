@@ -36,5 +36,5 @@ export function cancelRecords(rows: CancelRow[], reasons: string[]): Map<number,
 export const onWatch = (r: CancelRecord) => r.count >= WATCH_AT || r.asked > 0 || r.repeat;
 
 /** From when the driver may see the customer's number: an hour before, or earlier if the trip may already be started. */
-export const contactFromMs = (startMs: number, canStartMs: number) => Math.min(startMs - CONTACT_BEFORE_MS, canStartMs);
+export const contactFromMs = (startMs: number, canStartMs: number) => Math.min(startMs - CONTACT_BEFORE_MS, canStartMs || startMs);
 export const contactOpen = (status: string, fromMs: number, nowMs: number) => status === "ongoing" || (status === "assigned" && nowMs >= fromMs);

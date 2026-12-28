@@ -4,6 +4,11 @@ import type { Quote } from "@/lib/pricing/engine";
 import { lineParts } from "@/lib/render";
 import { useApp } from "./AppProvider";
 
+/** Shown next to a driver whose documents the office has checked and approved. */
+export function Verified({ label }: { label: string }) {
+  return <span className="verified"><i aria-hidden="true">✓</i>{label}</span>;
+}
+
 export function Row({ label, value, sum }: { label: string; value: string; sum?: boolean }) {
   return (
     <div className={sum ? "row sum" : "row"}>

@@ -113,6 +113,7 @@ export default function Review() {
       // The booking page shows the WhatsApp button once; keep the link only for this tab.
       try {
         sessionStorage.setItem("wa_" + data.ref, data.waUrl);
+        sessionStorage.setItem("booked", data.ref);
       } catch {
         /* ignore */
       }
@@ -126,7 +127,7 @@ export default function Review() {
   };
 
   return (
-    <div className="wrap" style={{ paddingBottom: 120 }}>
+    <div className="wrap">
       <BusyOverlay show={busy} text={t("sending")} />
       <div className="card">
         <h2>{t("summary")}</h2>

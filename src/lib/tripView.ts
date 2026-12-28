@@ -8,8 +8,6 @@ export function tripView(b: StoredBooking, nowMs: number = Date.now()) {
     state: t.state,
     startedAt: b.trip_started_at,
     elapsedMs: t.elapsedMs,
-    pausedMs: t.pausedMs,
-    activeMs: t.activeMs,
     serverNow: nowMs,
     final:
       b.status === "completed" && b.final_total != null

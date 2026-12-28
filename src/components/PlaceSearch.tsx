@@ -19,13 +19,15 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => setText(value), [value]);
   useEffect(() => {
-    if (!open) return;
+    if (!open) return setLoading(false);
     let live = true;
-    const id = setTimeout(() => void find(text === value ? "" : text).then((x) => live && setItems(x)), 150);
+    setLoading(true);
+    const id = setTimeout(() => void find(text === value ? "" : text).then((x) => live && setItems(x)).finally(() => live && setLoading(false)), 150);
     return () => { live = false; clearTimeout(id); };
   }, [open, text, value, find]);
   // the form cannot be sent with text that was typed but not picked
@@ -33,7 +35,7 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
     input.current?.setCustomValidity(text && text !== value ? tr.t("placePick") : "");
   }, [text, value, tr]);
 
-  const pick = (v: string) => { setText(v); onChange(v); setOpen(false); setFailed(false); };
+  const pick = (v: string) => { input.current?.closest("label")?.removeAttribute("data-err"); setText(v); onChange(v); setOpen(false); setFailed(false); };
   const typed = text.replace(/\s+/g, " ").trim();
   const canAdd = !!add && typed.length >= 2 && !items.some((i) => soundKey(i.value) === soundKey(typed));
 
@@ -41,12 +43,15 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
     <div className="psearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label>
         <span>{label}</span>
-        <input ref={input} type="text" autoComplete="off" role="combobox" aria-expanded={open} required={required} disabled={disabled} value={text} placeholder={placeholder ?? tr.t("placeType")}
+        <em className="pfield">
+        <input ref={input} data-msg={tr.t("placePick")} type="text" autoComplete="off" role="combobox" aria-expanded={open} required={required} disabled={disabled} value={text} placeholder={placeholder ?? tr.t("placeType")}
           onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); if (value) onChange(""); }} />
+        {loading && <i className="pwait" role="status" aria-label={tr.t("loading")} />}
+        </em>
       </label>
       {name && <input type="hidden" name={name} value={value} />}
       {open && !disabled && (
-        <ul role="listbox">
+        <ul role="listbox" onMouseDown={(e) => e.preventDefault()}>
           {items.map((i) => (
             <li key={i.value}>
               <button type="button" onClick={() => pick(i.value)}>{i.value}{i.note && <small>{i.note}</small>}</button>
@@ -57,7 +62,7 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
               <button type="button" className="add" onClick={async () => { const v = await add!(typed); if (v) pick(v); else setFailed(true); }}>{tr.t("placeAdd", { x: typed })}</button>
             </li>
           )}
-          {!items.length && !canAdd && <li className="none">{tr.t("placeNone")}</li>}
+          {!items.length && !canAdd && !loading && <li className="none">{tr.t("placeNone")}</li>}
         </ul>
       )}
       {failed && <p className="hint err">{tr.t("placeFailed")}</p>}
@@ -112,6 +117,7 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Found[]>([]);
   const [addTo, setAddTo] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   // "..., Porur, Chennai": once picked, there is nothing more to search
@@ -123,18 +129,24 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
     input.current?.setCustomValidity(pickup && value && !picked ? tr.t("placePick") : "");
   }, [pickup, value, picked, tr]);
   useEffect(() => {
-    if (!open || typed.length < 2 || (pickup && picked)) return setItems([]);
+    if (!open || typed.length < 2 || (pickup && picked)) {
+      setLoading(false);
+      return setItems([]);
+    }
     let live = true;
+    setLoading(true);
     const id = setTimeout(() => {
       fetch(`/api/places?${pickup ? "pickup" : "drop"}=1&q=${encodeURIComponent(typed)}`)
         .then((r) => (r.ok ? r.json() : { places: [], addTo: [] }))
         .then((d: { places: Found[]; addTo?: string[] }) => { if (live) { setItems(d.places); setAddTo(d.addTo ?? []); } })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => { if (live) setLoading(false); });
     }, 250);
     return () => { live = false; clearTimeout(id); };
   }, [open, typed, pickup, picked]);
 
   const pick = (p: Found) => {
+    input.current?.closest("label")?.removeAttribute("data-err");
     onChange(head + label(p));
     onPlace?.(p);
     setOpen(false);
@@ -152,10 +164,13 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
     <div className="psearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label>
         <span>{title}</span>
-        <input ref={input} required autoComplete="off" maxLength={200} value={value} placeholder={tr.t("placeType")} onFocus={() => setOpen(true)} onChange={(e) => { setOpen(true); onChange(e.target.value); }} />
+        <em className="pfield">
+        <input ref={input} data-msg={tr.t("placePick")} required autoComplete="off" maxLength={200} value={value} placeholder={tr.t("placeType")} onFocus={() => setOpen(true)} onChange={(e) => { setOpen(true); onChange(e.target.value); }} />
+        {loading && <i className="pwait" role="status" aria-label={tr.t("loading")} />}
+        </em>
       </label>
       {searching && (items.length > 0 || (canAdd && addTo.length > 0)) && (
-        <ul role="listbox">
+        <ul role="listbox" onMouseDown={(e) => e.preventDefault()}>
           {items.map((i) => (
             <li key={label(i)}><button type="button" onClick={() => pick(i)}>{i.area}{i.area !== i.district && <small>{i.district}</small>}</button></li>
           ))}

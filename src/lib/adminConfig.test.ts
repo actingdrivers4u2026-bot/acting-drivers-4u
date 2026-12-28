@@ -38,7 +38,7 @@ test("bad rates are refused", () => {
   assert.equal(e((i) => (i.billing.stepMinutes = 7)), "INVALID_STEP");
   assert.equal(e((i) => (i.leadHours = -1)), "INVALID_LEAD");
   assert.equal(e((i) => (i.cancel.fee = NaN)), "INVALID_CANCEL");
-  assert.equal(e((i) => (i.trip.billPaused = "no")), "INVALID_TRIP");
+  assert.equal(e((i) => (i.trip.startEarlyHours = -2)), "INVALID_TRIP");
 });
 test("district list rules", () => {
   assert.deepEqual(parseDistricts(["Chennai", "Madurai"]), ["Chennai", "Madurai"]);

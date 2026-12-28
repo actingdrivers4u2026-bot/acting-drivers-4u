@@ -97,7 +97,6 @@ a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box
 .dphoto{display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto 12px;border:3px solid var(--go);background:var(--bg)}
 input[type=file]{padding:10px;font-size:.9rem}
 .timer{font-size:2.6rem;font-weight:800;text-align:center;letter-spacing:.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.timer.pause{color:#b26a00}
 .stars{display:flex;gap:6px;margin:6px 0 12px}
 .stars button{flex:1;border:1px solid var(--line);background:var(--bg);color:#b8c4c0;border-radius:12px;font-size:1.5rem;padding:6px 0;cursor:pointer}
 .stars button[aria-pressed=true]{background:var(--go);color:#10302b;border-color:var(--go)}
@@ -111,6 +110,14 @@ textarea{width:100%;min-height:80px;padding:12px;border-radius:12px;border:1px s
 .docimg{max-width:100%;border-radius:12px;border:1px solid var(--line);margin:6px 0 14px;display:block}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700;margin:0 4px 4px 0;background:#dff3e6;color:#0f4c43}
 .badge.no{background:#fde4e1;color:#8a1c14}
+.verified{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:3px 10px 3px 4px;border-radius:999px;font-size:.78rem;font-weight:700;background:#e3f0ff;color:#0b4f9c}
+.verified i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1877f2;color:#fff;font-style:normal;font-size:.72rem}
+.pdrv .verified{display:inline-flex;margin:0 0 0 auto;font-size:.7rem;flex:none}
+.pdrv .verified i{display:grid}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.headrow .verified{margin:0;flex:none}
+.okmark{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#1f9d55;color:#fff;font-size:2rem}
+.hint.ok{color:#1f9d55;font-weight:600}
 .scene{container-type:inline-size;position:relative;height:104px;border-radius:20px;overflow:hidden;margin:0 0 14px;background:linear-gradient(#e9f6f1,#f6fbf9)}
 .scene .sun{position:absolute;top:12px;right:22px;width:30px;height:30px;border-radius:50%;background:#ffc928;box-shadow:0 0 0 8px rgba(255,201,40,.25)}
 .scene .hills{position:absolute;left:0;right:0;bottom:22px;width:100%;height:60px}
@@ -174,6 +181,7 @@ label[data-err] input,label[data-err] select{border-color:#c0392b}
 .chk span{flex:1;min-width:0}
 .chk[data-err]::after{flex-basis:100%;margin:0}
 .wrap>.chk{margin-bottom:18px}
+.wrap>.chk+.err{margin:-12px 0 18px 36px;text-align:left}
 .consent{font-size:.85rem}
 form.wrap>.btn{display:block;width:100%}
 :root{accent-color:var(--top)}
@@ -231,10 +239,28 @@ a,button,label,select{touch-action:manipulation}
 .qrfull .btn{width:100%;max-width:var(--w)}
 
 /* type-to-search box for district and area */
-.psearch{position:relative}
+.psearch{position:relative;margin-bottom:14px}.psearch:last-child{margin-bottom:0}
+.hint+.psearch{margin-top:14px}
 .psearch ul{list-style:none;margin:-4px 0 12px;padding:4px;max-height:260px;overflow-y:auto;border:1px solid #d5dbe3;border-radius:12px;background:#fff;color:#1b2430;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .psearch li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:42px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}
 .psearch li button:hover,.psearch li button:focus-visible{background:#eef3f8}
 .psearch li small{opacity:.6}
 .psearch li .add{font-weight:700}
 .psearch li.none{padding:10px;opacity:.6}
+.pfield{display:block;position:relative;font-style:normal}
+.pfield input{padding-right:40px}
+.pwait{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--go);animation:pwait .7s linear infinite;pointer-events:none}
+@keyframes pwait{to{transform:rotate(360deg)}}
+.done>div{width:100%;max-width:320px;gap:12px}
+.done b{font-size:1.25rem}
+.done p{margin:0}
+.done .btn{width:100%;margin-top:6px}
+.done .okmark{animation:okpop .45s .2s cubic-bezier(.2,1.6,.4,1) both}
+.refchip{display:grid;gap:2px;width:100%;padding:10px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);font-size:.75rem;color:var(--mute)}
+.refchip strong{font-size:1.15rem;letter-spacing:.08em;color:var(--ink)}
+@keyframes okpop{from{transform:scale(0)}to{transform:scale(1)}}
+.okmark.warn{background:#c0392b;font-weight:800}
+.done .btn.alt{margin-top:0}
+.done>div{max-height:100%;overflow-y:auto}
+.done label{width:100%;margin:0;text-align:left}
+.done .timer{margin:0}

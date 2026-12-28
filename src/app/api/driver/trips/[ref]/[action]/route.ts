@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getPricing } from "@/lib/config";
-import { finishTrip, getBookingByRef, logTripEvent, markPaid, pauseTrip, recordOnBooking, resumeTrip, startTrip } from "@/lib/db";
+import { finishTrip, getBookingByRef, logTripEvent, markPaid, recordOnBooking, startTrip } from "@/lib/db";
 import { requireOwnBooking } from "@/lib/driverAuth";
+import { dayCount } from "@/lib/pricing/engine";
 import { allow } from "@/lib/rateLimit";
-import { earliestTripStartMs, finalBill, tripTimes } from "@/lib/trip";
+import { earliestTripStartMs, finalBill } from "@/lib/trip";
 import { tripView } from "@/lib/tripView";
 import { vehicleNo } from "@/lib/vehicle";
 import { todayLocal } from "@/lib/time";
@@ -43,15 +44,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string; a
       await recordOnBooking(ref, { vehicle_no: vehicle });
       await recordOnBooking(ref, { rc_insurance_checked_at: nowIso, ...(expiry ? { insurance_expiry: expiry } : {}), ...(insurer ? { insurer } : {}), ...(policyNo ? { policy_no: policyNo } : {}) });
     }
-  } else if (action === "pause") {
-    ok = b.status === "ongoing" && !b.trip_pause_started_at && (await pauseTrip(ref, nowIso));
-  } else if (action === "resume") {
-    if (b.status !== "ongoing" || !b.trip_pause_started_at) return conflict();
-    const paused = (b.trip_paused_ms ?? 0) + Math.max(0, now - Date.parse(b.trip_pause_started_at));
-    ok = await resumeTrip(ref, b.trip_pause_started_at, paused);
   } else if (action === "finish") {
     if (b.status !== "ongoing" || !b.trip_started_at) return conflict();
-    const t = tripTimes(b, now); // a pause still open at the finish counts as paused time
     const busFare = num(body.busFare, 20000);
     const extraHours = num(body.extraHours, 200);
     if ((body.busFare !== undefined && busFare === undefined) || (body.extraHours !== undefined && extraHours === undefined)) {
@@ -62,14 +56,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string; a
       trip: b.trip_type as "Round" | "Single",
       startedAtMs: Date.parse(b.trip_started_at),
       finishedAtMs: now,
-      pausedMs: t.pausedMs,
       busFare,
       extraHours,
+      bookedDays: b.kind !== "Hourly" && b.end_date ? (b.quote?.days ?? dayCount(b.start_date, b.end_date)) : undefined,
     });
     if (bill.error) return NextResponse.json({ error: bill.error }, { status: 400 });
     ok = await finishTrip(ref, {
       trip_finished_at: nowIso,
-      trip_paused_ms: t.pausedMs,
       final_total: bill.total,
       final_quote: { lines: bill.lines, billedHours: bill.billedHours, days: bill.days },
       trip_inputs: { busFare: busFare ?? null, extraHours: extraHours ?? null },

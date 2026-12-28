@@ -10,6 +10,7 @@ import BackToCustomer from "@/components/BackToCustomer";
 import { DriverQrCard } from "@/components/DriverQr";
 import DriverPhoto from "@/components/DriverPhoto";
 import { waUrl } from "@/lib/render";
+import { BusyOverlay } from "@/components/Loader";
 
 export default function Profile() {
   const { cfg, tr, lang, langs, langNames, setLang, user, logout, refreshUser } = useApp();
@@ -23,9 +24,15 @@ export default function Profile() {
       .then((d) => setApproved(d?.status === "approved"))
       .catch(() => undefined);
   }, [user]);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<boolean | null>(null);
   const saveName = async () => {
-    await fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-    await refreshUser();
+    setSaving(true);
+    setSaved(null);
+    const r = await fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null);
+    if (r?.ok) await refreshUser();
+    setSaved(!!r?.ok);
+    setSaving(false);
   };
   const router = useRouter();
   const registerAsDriver = async () => {
@@ -45,18 +52,16 @@ export default function Profile() {
             <p className="hint">{t("loggedAs", { mobile: user.mobile })}</p>
             <label>
               <span>{t("yourName")}</span>
-              <input value={name} maxLength={60} readOnly={!canChangeName} onChange={(e) => setName(e.target.value)} />
+              <input value={name} maxLength={60} readOnly={!canChangeName} onChange={(e) => { setName(e.target.value); setSaved(null); }} />
             </label>
-            {canChangeName && <button className="btn alt" type="button" onClick={saveName} disabled={!name.trim()}>{t("saveName")}</button>}
-            <button className="btn alt" type="button" onClick={logout}>{t("logout")}</button>
+            {canChangeName && <button className="btn alt" type="button" onClick={saveName} disabled={saving || !name.trim()}>{t("saveName")}</button>}
+            {saved !== null && <p className={saved ? "hint ok" : "hint err"} role="status">{saved ? "✓ " + t("nameSaved") : t("tripErr")}</p>}
+            <BusyOverlay show={saving} />
           </>
         ) : (
           user === null && <Link className="btn" href="/login?next=/profile">{t("loginBtn")}</Link>
         )}
       </div>
-      {user && !user.driverStatus && !user.isAdmin && (
-        <button className="btn alt" type="button" style={{ marginBottom: 14 }} onClick={registerAsDriver}>{t("drvBecome")}</button>
-      )}
       {user?.driverStatus === "incomplete" && <div style={{ marginBottom: 14 }}><BackToCustomer /></div>}
       {canEdit && <DriverPhoto />}
       {user?.isDriver && <DriverQrCard />}
@@ -100,6 +105,10 @@ export default function Profile() {
       <Link className="btn alt" href="/terms">
         {t("viewTerms")}
       </Link>
+      {user && !user.driverStatus && !user.isAdmin && (
+        <button className="btn alt" type="button" onClick={registerAsDriver}>{t("drvBecome")}</button>
+      )}
+      {user && <button className="btn alt" type="button" onClick={logout}>{t("logout")}</button>}
     </div>
   );
 }

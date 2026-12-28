@@ -17,9 +17,7 @@ export async function GET(req: Request) {
   // Elapsed time is counted on the server clock so the page cannot show a wrong time.
   const trips = live.map((t) => {
     const started = t.trip_started_at ? Date.parse(t.trip_started_at) : now;
-    const pausedNow = t.trip_pause_started_at ? now - Date.parse(t.trip_pause_started_at) : 0;
-    const paused = (t.trip_paused_ms ?? 0) + pausedNow;
-    return { ...t, state: t.trip_pause_started_at ? "paused" : "running", elapsedMs: now - started, activeMs: now - started - paused };
+    return { ...t, elapsedMs: now - started };
   });
   return NextResponse.json({ stats, live: trips, waiting, serverNow: now }, { headers: { "Cache-Control": "no-store" } });
 }

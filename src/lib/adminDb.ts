@@ -310,11 +310,11 @@ async function readStats(a: AdminCtx, today: string, monthAgo: string) {
   };
 }
 
-/** Trips running right now (including paused ones). */
+/** Trips running right now. */
 export async function liveTrips(a: AdminCtx) {
   return json<{ ref: string; status: string; kind: string; district: string | null; name: string; mobile: string; pickup: string; drop_location: string;
-    trip_started_at: string | null; trip_paused_ms: number | null; trip_pause_started_at: string | null; drivers: { name: string; mobile: string } | null }[]>(
-    await rest(`bookings?status=eq.ongoing&order=trip_started_at.asc&limit=100&select=ref,status,kind,district,name,mobile,pickup,drop_location,trip_started_at,trip_paused_ms,trip_pause_started_at,drivers!bookings_driver_id_fkey(name,mobile)${scopeFilter(a)}`, { cache: "no-store" }),
+    trip_started_at: string | null; drivers: { name: string; mobile: string } | null }[]>(
+    await rest(`bookings?status=eq.ongoing&order=trip_started_at.asc&limit=100&select=ref,status,kind,district,name,mobile,pickup,drop_location,trip_started_at,drivers!bookings_driver_id_fkey(name,mobile)${scopeFilter(a)}`, { cache: "no-store" }),
   );
 }
 

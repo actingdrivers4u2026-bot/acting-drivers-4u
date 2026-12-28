@@ -21,13 +21,14 @@ function Field({ label, hint, value, onChange }: { label: string; hint?: string;
 }
 
 /** A time span kept in hours, picked from a list. A value saved earlier that is not in the list stays selectable. */
-function Duration({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function Duration({ label, value, onChange, anyTime }: { label: string; value: string; onChange: (v: string) => void; anyTime?: boolean }) {
   return (
     <label><span>{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {[...new Set([0, 0.5, 1, 1.5, 2, 3, 4, 6, 12, 24, Number(value)])].sort((x, y) => x - y).map((h) => (
+        {[...new Set([0, 0.5, 1, 1.5, 2, 3, 4, 6, 12, 24, Number(value)])].filter((h) => h >= 0).sort((x, y) => x - y).map((h) => (
           <option key={h} value={String(h)}>{h < 1 ? `${Math.round(h * 60)} minutes` : h === 1 ? "1 hour" : `${h} hours`}</option>
         ))}
+        {anyTime && <option value="-1">Any time</option>}
       </select></label>
   );
 }
@@ -35,8 +36,12 @@ function Duration({ label, value, onChange }: { label: string; value: string; on
 function Rates() {
   const [raw, setRaw] = useState<any>(null);
   const [f, setF] = useState<Str>({});
-  const [paused, setPaused] = useState(false);
-  const [msg, setMsg] = useState("");
+  // the message stays under the card that was saved
+  const [msg, setMsg] = useState<{ card: string; text: string } | null>(null);
+  // what is stored now: saving one card must not take along unsaved typing from another
+  const [stored, setStored] = useState<Str>({});
+  // how many hourly slabs are on screen, and how many are saved
+  const [slabCount, setSlabCount] = useState({ shown: 0, saved: 0 });
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
   useEffect(() => {
@@ -44,57 +49,78 @@ function Rates() {
       if (!r.ok) return;
       const p = r.data.pricing;
       setRaw(p);
-      setPaused(!!p.trip?.billPaused);
       const o: Str = {
         minHours: p.hourly.minHours, dayPrice: p.fullDay.price, dayHours: p.fullDay.hours, dayExtra: p.fullDay.extraHourRate,
         hillPrice: p.hillStation.price, hillHours: p.hillStation.hours, hillExtra: p.hillStation.extraHourRate,
         night: p.night.perHour, nightFrom: p.night.startHour, nightTo: p.night.endHour, fare: p.returnFare.perHour,
-        step: p.billing.stepMinutes, lead: p.leadHours, cancelHours: p.cancel.freeBeforeHours, cancelFee: p.cancel.fee, early: p.trip?.startEarlyHours ?? 1,
+        step: p.billing.stepMinutes, grace: p.billing.graceMinutes ?? 15, share: p.returnFare.hoursPct ?? 100, lead: p.leadHours, cancelHours: p.cancel.freeBeforeHours, cancelFee: p.cancel.fee, early: p.trip?.startEarlyHours ?? 1,
       };
       p.slabs.forEach((s: any, i: number) => { o[`s${i}h`] = s.upToHours; o[`s${i}r`] = s.rate; });
-      setF(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])));
+      const form = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]));
+      setF(form);
+      setStored(form);
+      setSlabCount({ shown: p.slabs.length, saved: p.slabs.length });
     });
   }, []);
   if (!raw) return <PageLoader />;
 
-  const n = (k: string) => (f[k] === "" || f[k] === undefined ? NaN : Number(f[k]));
-  const save = async () => {
-    setMsg("");
-    const slabs = raw.slabs.map((_: unknown, i: number) => ({ upToHours: n(`s${i}h`), rate: n(`s${i}r`) }));
+  const save = async (card: string, keys: string[]) => {
+    setMsg(null);
+    const next = { ...stored, ...Object.fromEntries(keys.map((k) => [k, f[k]])) };
+    const n = (k: string) => (next[k] === "" || next[k] === undefined ? NaN : Number(next[k]));
+    const count = card === "hourly" ? slabCount.shown : slabCount.saved;
+    const slabs = Array.from({ length: count }, (_, i) => ({ upToHours: n(`s${i}h`), rate: n(`s${i}r`) }));
     const pricing = {
       hourly: { minHours: n("minHours") }, slabs,
       fullDay: { price: n("dayPrice"), hours: n("dayHours"), extraHourRate: n("dayExtra") },
       hillStation: { price: n("hillPrice"), hours: n("hillHours"), extraHourRate: n("hillExtra") },
       night: { perHour: n("night"), startHour: n("nightFrom"), endHour: n("nightTo") },
-      returnFare: { perHour: n("fare") }, billing: { stepMinutes: n("step") }, leadHours: n("lead"),
-      cancel: { freeBeforeHours: n("cancelHours"), fee: n("cancelFee") }, trip: { billPaused: paused, startEarlyHours: n("early") },
+      returnFare: { perHour: n("fare"), hoursPct: n("share") }, billing: { stepMinutes: n("step"), graceMinutes: n("grace") }, leadHours: n("lead"),
+      cancel: { freeBeforeHours: n("cancelHours"), fee: n("cancelFee") }, trip: { startEarlyHours: n("early") },
     };
     const r = await call<{ error?: string }>("/api/admin/config", { pricing });
-    setMsg(r.ok ? "Saved. Customers see the new prices within about a minute. Bookings already made keep their price." : "Not saved: " + (r.data.error ?? r.status) + ". Please check the numbers.");
+    if (r.ok) {
+      setStored(next);
+      setSlabCount((c) => ({ ...c, saved: count }));
+    }
+    setMsg({ card, text: r.ok ? "Saved. Customers see it within about a minute. Bookings already made keep their price." : "Not saved: " + (r.data.error ?? r.status) + ". Please check the numbers." });
   };
+  const saveRow = (card: string, keys: string[]) => (
+    <>
+      <button className="btn" type="button" onClick={() => save(card, keys)}>Save</button>
+      {msg?.card === card && <p className="hint" role="status">{msg.text}</p>}
+    </>
+  );
 
   return (
     <>
       <div className="card">
         <h2>Hourly trips</h2>
         <Field label="Minimum hours" value={f.minHours} onChange={set("minHours")} />
-        {raw.slabs.map((_: unknown, i: number) => (
+        {Array.from({ length: slabCount.shown }, (_, i) => (
           <div className="two" key={i}>
             <Field label={`Slab ${i + 1}: up to (hours)`} value={f[`s${i}h`]} onChange={set(`s${i}h`)} />
             <Field label="Rate per hour (₹)" value={f[`s${i}r`]} onChange={set(`s${i}r`)} />
           </div>
         ))}
-        <p className="hint">Slabs must go up: for example up to 3 hours at ₹150, then up to 8 hours at ₹120.</p>
+        <p className="hint">Slabs must go up: for example up to 3 hours at ₹150, then up to 10 hours at ₹100. To charge the day price right after the last slab, make its hours × rate equal the price per day.</p>
+        <div className="two">
+          <button className="btn alt" type="button" disabled={slabCount.shown >= 4} onClick={() => setSlabCount((c) => ({ ...c, shown: c.shown + 1 }))}>Add slab</button>
+          <button className="btn alt" type="button" disabled={slabCount.shown <= 1} onClick={() => setSlabCount((c) => ({ ...c, shown: c.shown - 1 }))}>Remove last slab</button>
+        </div>
+        {saveRow("hourly", ["minHours", ...Array.from({ length: slabCount.shown }, (_, i) => [`s${i}h`, `s${i}r`]).flat()])}
       </div>
       <div className="card">
         <h2>Day package (multi-day)</h2>
         <div className="two"><Field label="Price per day (₹)" value={f.dayPrice} onChange={set("dayPrice")} /><Field label="Hours included" value={f.dayHours} onChange={set("dayHours")} /></div>
         <Field label="Extra hour rate (₹)" value={f.dayExtra} onChange={set("dayExtra")} />
+        {saveRow("day", ["dayPrice", "dayHours", "dayExtra"])}
       </div>
       <div className="card">
         <h2>Hill station</h2>
         <div className="two"><Field label="Price per day (₹)" value={f.hillPrice} onChange={set("hillPrice")} /><Field label="Hours included" value={f.hillHours} onChange={set("hillHours")} /></div>
         <Field label="Extra hour rate (₹)" value={f.hillExtra} onChange={set("hillExtra")} />
+        {saveRow("hill", ["hillPrice", "hillHours", "hillExtra"])}
       </div>
       <div className="card">
         <h2>Night charge and return fare</h2>
@@ -104,6 +130,11 @@ function Rates() {
           <Field label="Night ends (hour, 0-23)" hint={f.nightTo ? hourLabel(f.nightTo) : ""} value={f.nightTo} onChange={set("nightTo")} />
         </div>
         <Field label="Return ticket estimate per driving hour (₹)" value={f.fare} onChange={set("fare")} />
+        <label><span>One way trip: the driver's return time charged</span>
+          <select value={f.share} onChange={(e) => set("share")(e.target.value)}>
+            <option value="100">Full (same as the driving time)</option><option value="50">Half</option><option value="0">None (ticket fare only)</option>
+          </select></label>
+        {saveRow("night", ["night", "nightFrom", "nightTo", "fare", "share"])}
       </div>
       <div className="card">
         <h2>Booking and cancel rules</h2>
@@ -116,11 +147,13 @@ function Rates() {
           <select value={f.step} onChange={(e) => set("step")(e.target.value)}>
             <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
           </select></label>
-        <Duration label="Driver can start the trip this early" value={f.early} onChange={set("early")} />
-        <label className="chk"><input type="checkbox" checked={paused} onChange={(e) => setPaused(e.target.checked)} /> Charge for paused time</label>
+        <label><span>Free minutes before the next step is billed</span>
+          <select value={f.grace} onChange={(e) => set("grace")(e.target.value)}>
+            {[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={String(m)}>{m} minutes</option>)}
+          </select></label>
+        <Duration label="Driver can start the trip this early" anyTime value={f.early} onChange={set("early")} />
+        {saveRow("rules", ["lead", "cancelHours", "cancelFee", "step", "grace", "early"])}
       </div>
-      <button className="btn" type="button" onClick={save}>Save rates</button>
-      {msg && <p className="hint">{msg}</p>}
     </>
   );
 }

@@ -61,7 +61,7 @@ export function makeTranslator(cfg: PricingConfig, dicts: Dicts, lang: string): 
     extraRate: money(cfg.fullDay.extraHourRate),
     hillPrice: money(cfg.hillStation.price), hillHours: String(cfg.hillStation.hours),
     hillExtra: money(cfg.hillStation.extraHourRate),
-    lead: leadText, step: String(cfg.billing.stepMinutes),
+    lead: leadText, grace: String(cfg.billing.graceMinutes ?? 15), step: String(cfg.billing.stepMinutes),
     cancelHours: String(cfg.cancel.freeBeforeHours), cancelFee: money(cfg.cancel.fee),
     phone: cfg.business.phoneDisplay, fareRate: money(cfg.returnFare.perHour),
     nightFrom: hourText(cfg.night.startHour), nightTo: hourText(cfg.night.endHour),

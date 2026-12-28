@@ -28,7 +28,7 @@ test("no unresolved placeholders in any quote line", () => {
     const { t } = makeTranslator(cfg, dicts, lang);
     for (const kind of ["Hourly", "Day", "Hill"] as const) {
       for (const trip of ["Round", "Single"] as const) {
-        const r = quote(cfg, { kind, trip, date: "2027-06-01", time: "23:00", hours: 4, endDate: "2027-06-03" })!;
+        const r = quote(cfg, { kind, trip, date: "2027-06-01", time: "23:00", hours: 4, endDate: "2027-06-03", endTime: "23:30" })!;
         for (const l of [...r.lines, ...r.notes]) {
           const tk = (l as { textKey?: string }).textKey;
           const s = t(l.key, l.params) + (tk ? t(tk) : "");

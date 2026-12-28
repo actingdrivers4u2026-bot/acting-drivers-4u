@@ -29,6 +29,7 @@ export function parseBooking(cfg: PricingConfig, body: unknown, nowMs: number = 
     time: clean(b.time, 5),
     hours: kind === "Hourly" ? Number(b.hours) : undefined,
     endDate: kind === "Hourly" ? undefined : clean(b.endDate, 10),
+    endTime: kind === "Hourly" ? undefined : clean(b.endTime, 5) || undefined,
     district: clean(b.district, 60),
     from: clean(b.from, 120),
     to: clean(b.to, 120),

@@ -41,7 +41,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string }>
     const url = `/booking/${ref}`;
     const jobs: Job[] = [
       { mobile: b.user_mobile, kind: b.driver_id ? "driver_changed" : "driver_assigned", lang: customerLang(b), input: { booking: nb, driverName: d.name, who: "customer", asked }, url, ref },
-      { mobile: d.mobile, kind: "driver_assigned", lang: driverLang(d.languages as string[] | null), input: { booking: nb, customerName: b.name, who: "admin" }, url: `/driver/trip/${ref}`, ref },
+      { mobile: d.mobile, kind: "driver_assigned", lang: driverLang(d.languages as string[] | null), input: { booking: nb, customerName: b.name, who: "admin", amount: b.total }, url: `/driver/trip/${ref}`, ref },
     ];
     if (b.drivers) jobs.push({ mobile: b.drivers.mobile, kind: "driver_removed", lang: driverLang(b.drivers.languages), input: { booking: nb }, url: "/driver", ref });
     notify(jobs);

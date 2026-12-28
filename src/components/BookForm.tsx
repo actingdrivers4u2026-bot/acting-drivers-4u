@@ -8,7 +8,7 @@ import { earliestStart, FORM_GRACE_MIN, isBeforeEarliest } from "@/lib/time";
 import { kindKey, type Trip } from "@/lib/render";
 import { useApp } from "./AppProvider";
 import BreakupModal from "./BreakupModal";
-import { Row } from "./ui";
+import { Row, Verified } from "./ui";
 import CarPicker from "./CarPicker";
 import { LocationInput } from "./PlaceSearch";
 import { useFieldErrors } from "./fields";
@@ -28,7 +28,7 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
     () =>
       draft ?? {
         kind: initialKind, trip: "Round", pref: initialPref, date: "", time: "", hours: cfg.hourly.minHours,
-        endDate: "", district: "", from: "", to: "", name: "", mobile: "", car: "", gear: "Manual",
+        endDate: "", endTime: "", district: "", from: "", to: "", name: "", mobile: "", car: "", gear: "Manual",
       },
   );
   const [prev, setPrev] = useState<{ id: number; name: string; isWoman: boolean; trips: number; lastRef: string }[]>([]);
@@ -68,15 +68,16 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
   const day = f.kind !== "Hourly";
   const maxH = maxHourlyHours(cfg);
   const hoursList = Array.from({ length: maxH - cfg.hourly.minHours + 1 }, (_, i) => cfg.hourly.minHours + i);
-  const input = { kind: f.kind, trip: f.trip, date: f.date, time: f.time, hours: f.hours, endDate: f.endDate };
+  const input = { kind: f.kind, trip: f.trip, date: f.date, time: f.time, hours: f.hours, endDate: f.endDate, endTime: f.endTime };
   const q = useMemo(() => {
     if (!f.date || !f.time || (day && !f.endDate)) return null;
     if (validateQuoteInput(cfg, input)) return null;
     return quote(cfg, input);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cfg, f.kind, f.trip, f.date, f.time, f.hours, f.endDate]);
+  }, [cfg, f.kind, f.trip, f.date, f.time, f.hours, f.endDate, f.endTime]);
   const tooSoon = !!f.date && !!f.time && isBeforeEarliest(cfg, f.date, f.time, Date.now(), FORM_GRACE_MIN);
   const n = day && f.date && f.endDate ? dayCount(f.date, f.endDate) : 0;
+  const backTooEarly = day && !!f.endTime && !!f.endDate && f.endDate === f.date && f.endTime <= f.time;
   const header: [string, string][] = [[t("type"), t(kindKey(f.kind))], [t("date"), f.date ? tr.date(f.date) : ""], [t("starttime"), f.time ? tr.time(f.time) : ""]];
 
   const submit = (e: FormEvent) => {
@@ -88,7 +89,7 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
   };
 
   return (
-    <form onSubmit={submit} {...fieldErrors} className="wrap" style={{ paddingBottom: 110 }}>
+    <form onSubmit={submit} {...fieldErrors} className="wrap">
       <div className="seg">
         {(["Hourly", "Day", "Hill"] as PackageKind[]).map((k) => (
           <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => set({ kind: k })}>
@@ -111,12 +112,20 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
               <input type="date" required value={f.endDate} min={f.date || earliest.date} onChange={(e) => set({ endDate: e.target.value })} />
             </label>
           )}
-          <label className={day ? "span" : undefined}>
+          <label>
             <span>{t("starttime")}</span>
             <input type="time" required value={f.time} onChange={(e) => set({ time: e.target.value })} />
           </label>
+          {day && (
+            <label>
+              <span>{t("returnTime")}</span>
+              <input type="time" value={f.endTime ?? ""} onChange={(e) => set({ endTime: e.target.value })} />
+            </label>
+          )}
         </div>
         {n > 0 && <p className="dinfo">📅 {t("dsel", { n })}</p>}
+        {day && !backTooEarly && <p className="hint">{t("returnOptional")}</p>}
+        {backTooEarly && <p className="hint err">{t("returnAfter")}</p>}
         {!day && (
           <div style={{ marginTop: 12 }}>
             <label style={{ marginBottom: 0 }}>
@@ -198,6 +207,7 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
                 <b>{p.name}</b>
                 <small>{t("prevTrips", { n: p.trips })}</small>
               </span>
+              <Verified label={t("verified")} />
             </button>
           ))}
         </div>

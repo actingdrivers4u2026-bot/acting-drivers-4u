@@ -53,7 +53,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       hasDriver && b.drivers
         ? {
             name: b.drivers.name,
-            mobile: b.drivers.mobile,
+            verified: b.drivers.status === "approved",
+            // not needed once the trip is over
+            mobile: b.status === "completed" || b.status === "cancelled" ? null : b.drivers.mobile,
             is_woman: b.drivers.is_woman,
             experience_years: b.drivers.experience_years,
             languages: b.drivers.languages ?? [],

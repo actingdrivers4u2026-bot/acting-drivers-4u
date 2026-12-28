@@ -75,7 +75,7 @@ export default function Calculator() {
     : "";
 
   return (
-    <div className="wrap" style={{ paddingBottom: 90 }}>
+    <div className="wrap">
       <p className="hint">{t("calcSub")}</p>
       <div className="card">
         <h2>{t("cPkg")}</h2>
