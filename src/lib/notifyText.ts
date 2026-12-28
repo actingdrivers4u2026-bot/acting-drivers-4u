@@ -4,7 +4,7 @@
 export type NLang = "en" | "ta";
 export type NKind =
   | "booking_new" | "driver_assigned" | "driver_changed" | "driver_removed" | "booking_cancelled"
-  | "trip_started" | "trip_finished" | "trip_reminder" | "driver_review" | "driver_status";
+  | "trip_started" | "trip_finished" | "trip_reminder" | "driver_review" | "driver_status" | "commission_due";
 
 export interface NBooking {
   ref: string;
@@ -89,15 +89,19 @@ export function notifyText(kind: NKind, lang: NLang, i: NInput): NText {
     case "trip_reminder":
       if (i.who === "customer")
         return ta
-          ? { title: "இன்றைய பயண நினைவூட்டல்", body: `${when} பிக்அப்: ${b!.from}. டிரைவர்: ${i.driverName}` }
-          : { title: "Your trip is coming up", body: `Pickup ${when} at ${b!.from}. Driver: ${i.driverName}` };
+          ? { title: "உங்கள் பயணம் நெருங்கிவிட்டது 🎒", body: `${when} பிக்அப்: ${b!.from}. டிரைவர்: ${i.driverName}. பை, தேவையான பொருட்கள், கார் சாவி, RC, காப்பீடு எல்லாம் தயாராக வைத்துக்கொள்ளுங்கள். இனிய, பாதுகாப்பான பயணம் அமையட்டும்! 😊` }
+          : { title: "Your trip is coming up 🎒", body: `Pickup ${when} at ${b!.from}. Driver: ${i.driverName}. Pack your things and keep the car key, RC and insurance ready. Have a happy and safe journey! 😊` };
       return ta
-        ? { title: "டிரிப் நினைவூட்டல்", body: `${when} பிக்அப்: ${b!.from}. வாடிக்கையாளருக்கு அழைத்து உறுதி செய்யுங்கள்.` }
-        : { title: "Trip reminder", body: `Pickup ${when} at ${b!.from}. Please call the customer to confirm.` };
+        ? { title: "பயணத்துக்கு தயாரா? 🚗", body: `${when} பிக்அப்: ${b!.from}. லைசென்ஸ் எடுத்துக்கொண்டு சரியான நேரத்தில் செல்லுங்கள். வாடிக்கையாளர் எண் பயணத்துக்கு 1 மணி நேரம் முன் தெரியும். பாதுகாப்பாக ஓட்டுங்கள், இனிய பயணம்! 👍` }
+        : { title: "Ready for your trip? 🚗", body: `Pickup ${when} at ${b!.from}. Carry your licence and reach on time. The customer's number shows 1 hour before. Drive safe and have a great trip! 👍` };
     case "driver_review":
       return ta
         ? { title: "புதிய டிரைவர் பதிவு", body: `${i.driverName} சரிபார்ப்புக்கு காத்திருக்கிறார்.` }
         : { title: "New driver to verify", body: `${i.driverName} is waiting for your review.` };
+    case "commission_due":
+      return ta
+        ? { title: "கமிஷன் செலுத்துங்கள்", body: `₹${i.amount ?? 0} கமிஷன் பாக்கி உள்ளது. செலுத்தும் வரை புதிய பயணம் கிடைக்காது.` }
+        : { title: "Please pay your commission", body: `₹${i.amount ?? 0} commission is due. You will not get new trips until it is paid.` };
     case "driver_status": {
       const r = i.reason ? ` ${i.reason}` : "";
       const m: Record<string, [string, string, string, string]> = {

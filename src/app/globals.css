@@ -173,6 +173,7 @@ label[data-err] input,label[data-err] select{border-color:#c0392b}
 .chk input[type=checkbox]:checked::after{content:"";width:6px;height:12px;margin-top:-3px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
 .chk span{flex:1;min-width:0}
 .chk[data-err]::after{flex-basis:100%;margin:0}
+.wrap>.chk{margin-bottom:18px}
 .consent{font-size:.85rem}
 form.wrap>.btn{display:block;width:100%}
 :root{accent-color:var(--top)}
@@ -228,3 +229,12 @@ a,button,label,select{touch-action:manipulation}
 .qrfull{position:fixed;inset:0;z-index:40;background:#fff;color:#10302b;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));animation:ldrin .2s backwards}
 .qrfull img{flex:1;min-height:0;width:100%;object-fit:contain}
 .qrfull .btn{width:100%;max-width:var(--w)}
+
+/* type-to-search box for district and area */
+.psearch{position:relative}
+.psearch ul{list-style:none;margin:-4px 0 12px;padding:4px;max-height:260px;overflow-y:auto;border:1px solid #d5dbe3;border-radius:12px;background:#fff;color:#1b2430;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.psearch li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:42px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}
+.psearch li button:hover,.psearch li button:focus-visible{background:#eef3f8}
+.psearch li small{opacity:.6}
+.psearch li .add{font-weight:700}
+.psearch li.none{padding:10px;opacity:.6}

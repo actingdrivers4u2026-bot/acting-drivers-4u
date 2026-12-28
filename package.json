@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/lib/pricing/engine.test.ts src/lib/i18n.test.ts src/lib/booking.test.ts src/lib/cancel.test.ts src/lib/auth.test.ts src/lib/driver.test.ts src/lib/trip.test.ts src/lib/adminConfig.test.ts src/lib/adminRules.test.ts src/lib/languages.test.ts src/lib/nearby.test.ts src/lib/waMessages.test.ts src/lib/notifyText.test.ts src/lib/fcm.test.ts src/lib/previousDrivers.test.ts src/lib/driverStats.test.ts src/lib/page.test.ts src/lib/people.test.ts src/lib/areas.test.ts src/lib/paging.test.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/lib/pricing/engine.test.ts src/lib/i18n.test.ts src/lib/booking.test.ts src/lib/cancel.test.ts src/lib/auth.test.ts src/lib/driver.test.ts src/lib/trip.test.ts src/lib/adminConfig.test.ts src/lib/adminRules.test.ts src/lib/languages.test.ts src/lib/nearby.test.ts src/lib/waMessages.test.ts src/lib/notifyText.test.ts src/lib/fcm.test.ts src/lib/previousDrivers.test.ts src/lib/driverStats.test.ts src/lib/page.test.ts src/lib/people.test.ts src/lib/areas.test.ts src/lib/paging.test.ts src/lib/placeSearch.test.ts src/lib/cancelWatch.test.ts src/lib/driverScore.test.ts src/lib/commission.test.ts src/lib/states.test.ts",
     "seed:sql": "node scripts/seed-sql.mjs > supabase/seed.sql",
     "cap:sync": "cap sync android",
     "cap:open": "cap open android"

@@ -7,9 +7,42 @@ import { AdminGuard, call, STATUS_LABEL, when } from "./common";
 import { PageLoader } from "@/components/Loader";
 
 type Dr = Record<string, any>;
+interface Commission { due: number; trips: number; blocked: boolean; canReceive: boolean; payments: { amount: number; note: string | null; created_at: string }[] }
+
+function CommissionCard({ id, c, done }: { id: string; c: Commission; done: () => void }) {
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const receive = async (n: number) => {
+    if (!confirm(`Record ₹${n} received from this driver?`)) return;
+    setBusy(true);
+    const r = await call<{ error?: string }>(`/api/admin/drivers/${id}/commission`, { amount: n, note });
+    setMsg(r.ok ? "Saved." : "Not saved: " + (r.data.error ?? r.status));
+    if (r.ok) { setAmount(""); setNote(""); done(); }
+    setBusy(false);
+  };
+  return (
+    <div className="card">
+      <h2>Commission</h2>
+      <Row label="Due" value={`₹${c.due} (${c.trips} trips)`} />
+      {c.blocked && <p className="hint err">Limit reached. New trips are not given to this driver.</p>}
+      {c.canReceive && c.due > 0 && (
+        <>
+          <button className="btn" type="button" disabled={busy} onClick={() => receive(c.due)}>Received all ₹{c.due} (reset)</button>
+          <label><span>Or a part of it (₹)</span><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></label>
+          <label><span>Note (UPI reference, cash...)</span><input value={note} maxLength={100} onChange={(e) => setNote(e.target.value)} /></label>
+          <button className="btn alt" type="button" disabled={busy || !Number(amount) || Number(amount) > c.due} onClick={() => receive(Number(amount))}>Record part payment</button>
+        </>
+      )}
+      {c.payments.map((p, i) => <p key={i} className="hint" style={{ margin: "6px 0" }}>{when(p.created_at)}: ₹{p.amount} received{p.note ? ` · ${p.note}` : ""}</p>)}
+      {msg && <p className="hint">{msg}</p>}
+    </div>
+  );
+}
 
 function View({ id }: { id: string }) {
-  const [d, setD] = useState<{ driver: Dr; has: Record<string, boolean>; canViewDocs: boolean; summary: Summary; tripsCompleted: number } | null>(null);
+  const [d, setD] = useState<{ driver: Dr; has: Record<string, boolean>; canViewDocs: boolean; summary: Summary; tripsCompleted: number; commission: Commission } | null>(null);
   const [fail, setFail] = useState(false);
   const [asking, setAsking] = useState<"" | "rejected" | "suspended" | "needs_update" | "hold">("");
   const [notes, setNotes] = useState<{ message: string; created_at: string }[]>([]);
@@ -94,6 +127,8 @@ function View({ id }: { id: string }) {
         <Row label="Average rating" value={d.summary.avg ? `${d.summary.avg.overall} ★ (${d.summary.count})` : "No ratings yet"} />
         {d.summary.avg && <Row label="Safe driving / behaviour" value={`${d.summary.avg.safety} / ${d.summary.avg.behaviour}`} />}
       </div>
+
+      <CommissionCard id={id} c={d.commission} done={load} />
 
       <div className="card">
         {!asking && (status === "pending" || status === "needs_update") && (

@@ -51,8 +51,9 @@ test("both languages have the same keys", () => {
 });
 
 test("earliest start uses India time and a 2 hour lead", () => {
+  const two = { ...cfg, leadHours: 2 };
   const now = Date.UTC(2027, 5, 1, 4, 1); // 04:01 UTC = 09:31 IST
-  assert.deepEqual(earliestStart(cfg, now), { date: "2027-06-01", time: "11:35" });
-  assert.equal(isBeforeEarliest(cfg, "2027-06-01", "11:30", now), true);
-  assert.equal(isBeforeEarliest(cfg, "2027-06-01", "11:35", now), false);
+  assert.deepEqual(earliestStart(two, now), { date: "2027-06-01", time: "11:35" });
+  assert.equal(isBeforeEarliest(two, "2027-06-01", "11:30", now), true);
+  assert.equal(isBeforeEarliest(two, "2027-06-01", "11:35", now), false);
 });

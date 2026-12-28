@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminMobile } from "@/lib/admin";
-import { getDriverSelf, getUser, getWantsDriver, patchDriverIf, setUserName, setWantsDriver } from "@/lib/db";
+import { clearWantsDriver, getDriverSelf, getUser, getWantsDriver, patchDriverIf, setUserName, setWantsDriver } from "@/lib/db";
 import { SELF_EDIT_STATUSES } from "@/lib/driver";
 import { SESSION_COOKIE, SESSION_DAYS, cookieOptions, createSession, getSession } from "@/lib/session";
 
@@ -23,6 +23,12 @@ export async function POST(req: Request) {
   // "Register as a driver" in Profile.
   if (body.role === "driver" && body.name === undefined) {
     if (!(await getDriverSelf(s.mobile))) await setWantsDriver(s.mobile);
+    return NextResponse.json({ ok: true });
+  }
+  // "I am not a driver": possible until the registration is sent.
+  if (body.role === "customer" && body.name === undefined) {
+    if (await getDriverSelf(s.mobile)) return NextResponse.json({ error: "NOT_EDITABLE" }, { status: 403 });
+    await clearWantsDriver(s.mobile);
     return NextResponse.json({ ok: true });
   }
   const name =

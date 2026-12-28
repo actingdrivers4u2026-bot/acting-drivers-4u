@@ -4,6 +4,8 @@ import enJson from "@/data/i18n/en.json";
 import taJson from "@/data/i18n/ta.json";
 import locations from "@/data/locations.json";
 import districtsJson from "@/data/districts.json";
+import statesJson from "@/data/geo/states.json";
+import { activeDistricts, stateMap } from "./states";
 import carsJson from "@/data/cars.json";
 import areasJson from "@/data/areas.json";
 import type { CarMake } from "./cars";
@@ -48,9 +50,10 @@ export async function getLocations(): Promise<string[]> {
   return db ?? (locations as string[]);
 }
 
+/** The districts that can be chosen now: switched on, in a state that is not switched off. */
 export async function getDistricts(): Promise<string[]> {
-  const db = await getSetting<string[]>("districts");
-  return db ?? (districtsJson as string[]);
+  const [on, statesOff, added] = await Promise.all([getSetting<string[]>("districts"), getSetting<string[]>("states_off"), getSetting<Record<string, string>>("district_states")]);
+  return activeDistricts(on ?? (districtsJson as string[]), statesOff ?? [], stateMap(statesJson, added ?? {}));
 }
 
 export async function getAreas(): Promise<Area[]> {
@@ -66,7 +69,7 @@ export async function getCars(): Promise<CarMake[]> {
  * (see /api/lang/[code]), so adding more languages does not make pages heavier.
  */
 export async function getAppConfig() {
-  const [pricing, dicts, places, districts, langList, cars, areas] = await Promise.all([getPricing(), getDicts(), getLocations(), getDistricts(), getLanguageList(), getCars(), getAreas()]);
+  const [pricing, dicts, places, districts, langList, cars] = await Promise.all([getPricing(), getDicts(), getLocations(), getDistricts(), getLanguageList(), getCars()]);
   const languages = langList.filter((l) => l.enabled).map((l) => ({ code: l.code, name: l.name }));
-  return { pricing, dicts: { en: dicts.en } as Dicts, languages, places, districts, cars, areas };
+  return { pricing, dicts: { en: dicts.en } as Dicts, languages, places, districts, cars };
 }

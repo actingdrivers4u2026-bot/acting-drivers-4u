@@ -5,6 +5,7 @@ import type { Line } from "@/lib/pricing/engine";
 import { useApp } from "../AppProvider";
 import { Breakup, Row } from "../ui";
 import { customerMessage, driverMessage, waLink, type WaLang } from "@/lib/waMessages";
+import { FLAG_AT } from "@/lib/cancelWatch";
 import { customerWaUrl } from "@/lib/render";
 import { AdminGuard, call, fmtMs, STATUS_LABEL, when } from "./common";
 import { PageLoader } from "@/components/Loader";
@@ -13,6 +14,9 @@ interface Driver {
   id: number; name: string; mobile: string; district: string | null; city: string | null; is_woman: boolean; hill_experienced: boolean;
   experience_years: number | null; conflict: { ref: string; status: string; reason: "ongoing" | "overlap" } | null;
   requested?: boolean;
+  cancels: { count: number; asked: number } | null;
+  about: { rating: number | null; trips: number; cancelPct: number };
+  dues: { due: number; trips: number; blocked: boolean };
   near: { level: "distance" | "pincode" | "city" | "district" | "other"; km: number | null }; fit: { district: boolean; woman: boolean; hill: boolean; gear: boolean };
 }
 interface Detail {
@@ -51,9 +55,9 @@ function View({ refId }: { refId: string }) {
   if (!d) return <PageLoader />;
   const b = d.booking;
 
-  const assign = async (driverId: number) => {
+  const assign = async (driverId: number, override = false) => {
     setMsg("");
-    const r = await call<{ error?: string; driver?: { name: string; mobile: string } }>(`/api/admin/bookings/${refId}/assign`, { driverId });
+    const r = await call<{ error?: string; driver?: { name: string; mobile: string } }>(`/api/admin/bookings/${refId}/assign`, { driverId, override });
     if (r.ok && r.data.driver) setJustAssigned(true);
     else setMsg("Could not assign: " + (r.data.error ?? r.status));
     load();
@@ -155,7 +159,7 @@ function View({ refId }: { refId: string }) {
               )}
             </p>
           )}
-          <p className="hint">Best matches first. Green = matches this booking.</p>
+          <p className="hint">Best first: free, matching, near, then rating, few cancellations and a fair share of trips. Green = matches this booking.</p>
           {b.driver && d.drivers.every((x) => x.id === b.driver?.id) && (
             <p className="hint err">There is no other approved driver to change to. Approve one on the Drivers page.</p>
           )}
@@ -167,6 +171,14 @@ function View({ refId }: { refId: string }) {
             <div key={x.id} style={{ marginBottom: 14 }}>
               <Row label={x.name + (x.id === b.driver?.id ? " (current)" : "")} value={x.mobile} />
               <p className="hint" style={{ margin: "0 0 6px" }}>{[x.district, x.city].filter(Boolean).join(", ")}{x.experience_years != null ? ` · ${x.experience_years} yrs` : ""}</p>
+              <p className="hint" style={{ margin: "0 0 6px" }}>
+                {x.about.rating === null ? "No rating yet" : `⭐ ${x.about.rating}`} · {x.about.trips ? `${x.about.trips} trips` : "New driver"}{x.about.cancelPct ? ` · ${x.about.cancelPct}% cancel` : ""}
+              </p>
+              {x.dues.due > 0 && (
+                <p className={x.dues.blocked ? "hint err" : "hint"} style={{ margin: "0 0 6px" }}>
+                  Commission due ₹{x.dues.due} ({x.dues.trips} trip{x.dues.trips === 1 ? "" : "s"}){x.dues.blocked ? ". Limit reached." : ""}
+                </p>
+              )}
               {x.requested && <span className="badge">⭐ Asked by customer</span>}
               <span className={x.near.level === "other" ? "badge no" : "badge"}>
                 {x.near.level === "distance" ? `${x.near.km} km away` : x.near.level === "pincode" ? "Same pincode" : x.near.level === "city" ? "Same city" : x.near.level === "district" ? "Same district" : "Far (other district)"}
@@ -174,13 +186,21 @@ function View({ refId }: { refId: string }) {
               <span className={x.fit.woman ? "badge" : "badge no"}>{b.pref === "Woman" ? "Woman driver" : "Driver type"}</span>
               <span className={x.fit.hill ? "badge" : "badge no"}>{b.kind === "Hill" ? "Hill experience" : "Hill"}</span>
               <span className={x.fit.gear ? "badge" : "badge no"}>{b.gear}</span>
+              {x.cancels && (x.cancels.count >= FLAG_AT || x.cancels.asked > 0) && (
+                <p className="hint err" style={{ margin: "4px 0" }}>
+                  ⚠️ {x.cancels.count} trip(s) cancelled after assigning.{x.cancels.asked ? " A customer said this driver asked them to cancel." : ""}
+                </p>
+              )}
               {x.conflict && (
                 <p className="hint err" style={{ margin: "4px 0" }}>
                   {x.conflict.reason === "ongoing" ? `On a trip now (${x.conflict.ref}). Cannot be assigned.` : `Already has booking ${x.conflict.ref} at that time. Cannot be assigned.`}
                 </p>
               )}
               {!x.fit.woman && <p className="hint err" style={{ margin: "4px 0" }}>Customer asked for a woman driver. Cannot be assigned.</p>}
-              <button className="btn alt" type="button" disabled={x.id === b.driver?.id || !!x.conflict || !x.fit.woman} onClick={() => assign(x.id)}>Assign {x.name}</button>
+              <button className="btn alt" type="button" disabled={x.id === b.driver?.id || !!x.conflict || !x.fit.woman || x.dues.blocked} onClick={() => assign(x.id)}>Assign {x.name}</button>
+              {x.dues.blocked && !x.conflict && x.fit.woman && x.id !== b.driver?.id && (
+                <button type="button" className="lnk" onClick={() => confirm(`${x.name} has not paid ₹${x.dues.due} commission. Assign anyway, because no other driver is available?`) && assign(x.id, true)}>No other driver? Assign anyway</button>
+              )}
             </div>
           ))}
         </div>

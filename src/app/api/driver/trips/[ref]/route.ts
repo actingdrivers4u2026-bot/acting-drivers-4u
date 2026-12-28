@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getPricing } from "@/lib/config";
 import { requireOwnBooking } from "@/lib/driverAuth";
-import { earliestTripStartMs } from "@/lib/trip";
+import { earliestTripStartMs, scheduledStartMs } from "@/lib/trip";
+import { contactFromMs, contactOpen } from "@/lib/cancelWatch";
 import { todayLocal } from "@/lib/time";
 import { tripView } from "@/lib/tripView";
 
@@ -11,6 +12,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   if ("res" in o) return o.res;
   const { b } = o;
   const cfg = await getPricing();
+  const canStart = earliestTripStartMs(cfg, b.start_date, b.start_time.slice(0, 5));
+  const contactFrom = contactFromMs(scheduledStartMs(cfg, b.start_date, b.start_time.slice(0, 5)), canStart);
   return NextResponse.json(
     {
       ref: b.ref,
@@ -25,10 +28,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       car: b.car_model,
       gear: b.gear,
       vehicleNo: b.vehicle_no ?? null,
-      customer: { name: b.name, mobile: b.mobile },
+      customer: { name: b.name, mobile: contactOpen(b.status, contactFrom, Date.now()) ? b.mobile : null },
+      contactFrom: new Date(contactFrom).toISOString(),
       total: b.total,
       today: todayLocal(cfg),
-      canStartAt: new Date(earliestTripStartMs(cfg, b.start_date, b.start_time.slice(0, 5))).toISOString(),
+      canStartAt: new Date(canStart).toISOString(),
       trip: tripView(b),
     },
     { headers: { "Cache-Control": "no-store" } },

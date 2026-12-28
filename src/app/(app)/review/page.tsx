@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { Breakup, Row } from "@/components/ui";
 import { quote } from "@/lib/pricing/engine";
@@ -18,6 +18,8 @@ export default function Review() {
   const [agree, setAgree] = useState(false);
   const [insured, setInsured] = useState(false);
   const [tried, setTried] = useState(false);
+  const insureBox = useRef<HTMLInputElement>(null);
+  const agreeBox = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -77,7 +79,14 @@ export default function Review() {
 
   const send = async () => {
     setTried(true);
-    if (!agree || !insured || busy) return;
+    // bring the first box that is not ticked into view, above the fixed button
+    const missing = !insured ? insureBox.current : !agree ? agreeBox.current : null;
+    if (missing) {
+      missing.focus({ preventScroll: true });
+      missing.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    if (busy) return;
     setBusy(true);
     setErr("");
     try {
@@ -133,12 +142,12 @@ export default function Review() {
         <p className="hint">{q.notes.map((n) => t(n.key, n.params)).join(" ")}</p>
       </div>
       <label className="chk">
-        <input type="checkbox" checked={insured} onChange={(e) => setInsured(e.target.checked)} />
+        <input ref={insureBox} type="checkbox" checked={insured} onChange={(e) => setInsured(e.target.checked)} />
         <span>{t("insureOk")}</span>
       </label>
       {tried && !insured && <p className="hint err">{t("insureErr")}</p>}
       <label className="chk">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+        <input ref={agreeBox} type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span>
           {t("agree")} (<Link href="/terms">{t("viewTerms")}</Link>)
         </span>

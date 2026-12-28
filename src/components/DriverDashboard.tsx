@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Summary } from "@/lib/rating";
 import type { driverStats } from "@/lib/driverStats";
+import BackToCustomer from "./BackToCustomer";
 import { useApp } from "./AppProvider";
 import { Row } from "./ui";
 import DriverTripCard, { type DriverTripSummary } from "./DriverTripCard";
@@ -13,6 +14,7 @@ interface Data {
   driver: { name: string };
   trips: DriverTripSummary[];
   tripsCompleted: number;
+  commission: { due: number; trips: number; blocked: boolean; maxTrips: number; freeLeft: number };
   summary: Summary;
   stats: ReturnType<typeof driverStats>;
   comments: { text: string; overall: number; at: string }[];
@@ -72,6 +74,7 @@ export default function DriverDashboard() {
             </>
           )}
           {next && <Link className="btn" href={next[0]}>{t(next[1])}</Link>}
+          {incomplete && <BackToCustomer />}
           <a className="btn alt" href={`tel:+${cfg.business.phone}`}>{t("callUs")}</a>
         </div>
       </div>
@@ -96,8 +99,22 @@ export default function DriverDashboard() {
     : [];
   return (
     <div className="wrap">
+      {(d.commission.due > 0 || d.commission.freeLeft > 0) && (
+        <div className="card">
+          <h2>{t("cmTitle")}</h2>
+          {d.commission.freeLeft > 0 && <p className="hint">{t("cmFree", { x: d.commission.freeLeft })}</p>}
+          {d.commission.due > 0 && (
+            <>
+              <p className="big">{tr.money(d.commission.due)}</p>
+              <p className={d.commission.blocked ? "hint err" : "hint"}>{t(d.commission.blocked ? "cmBlocked" : "cmDue", { x: d.commission.trips, max: d.commission.maxTrips })}</p>
+              <a className="btn alt" href={`tel:+${cfg.business.phone}`}>{t("callUs")}</a>
+            </>
+          )}
+        </div>
+      )}
       <div className="card">
         <h2>{t("stMonth")}</h2>
+        <p className="hint">{t("drvRankHint")}</p>
         <div className="stats">
           {([["🚗", String(d.stats.month.trips), "stTrips"], ["⏱️", String(d.stats.month.hours), "stHours"], ["💰", tr.money(d.stats.month.billed), "stBilled"], ["📅", String(d.stats.upcoming), "stUpcoming"]] as const).map(([icon, value, label]) => (
             <div key={label}>

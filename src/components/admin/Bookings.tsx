@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useApp } from "../AppProvider";
+import { DistrictSearch } from "../PlaceSearch";
 import { Row } from "../ui";
 import { AdminGuard, STATUS_LABEL, type Me } from "./common";
 import { ListEnd, ListSkeleton, usePaged } from "../usePaged";
@@ -13,7 +13,6 @@ interface Item {
 }
 
 function List({ me }: { me: Me }) {
-  const { districts } = useApp();
   const [status, setStatus] = useState("");
   const [district, setDistrict] = useState("");
   const [q, setQ] = useState("");
@@ -32,7 +31,6 @@ function List({ me }: { me: Me }) {
   const rows = usePaged<Item>("/api/admin/bookings?" + p, me.name);
   const items = rows.items;
 
-  const list = me.role === "super" ? districts : me.districts;
   return (
     <>
       <div className="card">
@@ -42,11 +40,15 @@ function List({ me }: { me: Me }) {
               <option value="">All</option>
               {["new", "assigned", "ongoing", "completed", "cancelled"].map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
             </select></label>
-          <label><span>District</span>
-            <select value={district} onChange={(e) => setDistrict(e.target.value)}>
-              <option value="">All{me.role === "area" ? " of mine" : ""}</option>
-              {list.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select></label>
+          {me.role === "area" ? (
+            <label><span>District</span>
+              <select value={district} onChange={(e) => setDistrict(e.target.value)}>
+                <option value="">All of mine</option>
+                {me.districts.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select></label>
+          ) : (
+            <DistrictSearch label="District" placeholder="All (type to search)" value={district} onChange={setDistrict} />
+          )}
         </div>
         <label style={{ marginTop: 10 }}><span>Search booking ID, name or mobile</span><input value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>

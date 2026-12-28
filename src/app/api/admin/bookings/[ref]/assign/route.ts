@@ -3,13 +3,14 @@ import { logAdminAction, requireAdmin } from "@/lib/admin";
 import { assignDriver, conflictFor, unassignDriver, getBookingByRef, getDriverFull } from "@/lib/adminDb";
 import { inScope } from "@/lib/adminScope";
 import { getPricing } from "@/lib/config";
+import { duesFor } from "@/lib/commissionDb";
 import { customerLang, driverLang, nBooking, notify, type Job } from "@/lib/notify";
 
 export async function POST(req: Request, ctx: { params: Promise<{ ref: string }> }) {
   const a = await requireAdmin(req);
   if ("res" in a) return a.res;
   const { ref } = await ctx.params;
-  const body = (await req.json().catch(() => ({}))) as { driverId?: unknown; remove?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { driverId?: unknown; remove?: unknown; override?: unknown };
   const driverId = typeof body.driverId === "number" && Number.isInteger(body.driverId) ? body.driverId : 0;
   const b = /^AD[A-Z0-9]{6}$/.test(ref) ? await getBookingByRef(ref) : null;
   if (!b || !inScope(a, b.district)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
@@ -27,6 +28,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string }>
   if (b.driver_pref === "Woman" && !d.is_woman) return NextResponse.json({ error: "WOMAN_DRIVER_REQUIRED" }, { status: 409 });
   const busy = await conflictFor(await getPricing(), driverId, { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours });
   if (busy) return NextResponse.json({ error: "DRIVER_BUSY", ref: busy.ref, reason: busy.reason }, { status: 409 });
+  // Unpaid commission stops new trips, unless the admin decides there is no other way.
+  const dues = (await duesFor([driverId])).get(driverId);
+  const overridden = !!dues?.blocked && b.driver_id !== driverId;
+  if (overridden && body.override !== true) return NextResponse.json({ error: "COMMISSION_DUE", due: dues.due }, { status: 409 });
   if (!(await assignDriver(ref, driverId))) return NextResponse.json({ error: "NOT_ASSIGNABLE" }, { status: 409 });
   // Tell the customer and the drivers. Nothing to send if the same driver was picked again.
   if (b.driver_id !== driverId) {
@@ -41,6 +46,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string }>
     if (b.drivers) jobs.push({ mobile: b.drivers.mobile, kind: "driver_removed", lang: driverLang(b.drivers.languages), input: { booking: nb }, url: "/driver", ref });
     notify(jobs);
   }
-  await logAdminAction(a.mobile, "assign", ref, { driverId, driver: d.name, previous: b.driver_id });
+  await logAdminAction(a.mobile, "assign", ref, { driverId, driver: d.name, previous: b.driver_id, ...(overridden ? { commissionDue: dues.due } : {}) });
   return NextResponse.json({ ok: true, driver: { name: d.name, mobile: d.mobile } });
 }

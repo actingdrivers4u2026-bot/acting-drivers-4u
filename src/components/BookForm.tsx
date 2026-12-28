@@ -10,6 +10,7 @@ import { useApp } from "./AppProvider";
 import BreakupModal from "./BreakupModal";
 import { Row } from "./ui";
 import CarPicker from "./CarPicker";
+import { LocationInput } from "./PlaceSearch";
 import { useFieldErrors } from "./fields";
 
 const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
@@ -19,7 +20,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 );
 
 export default function BookForm({ initialKind, initialPref }: { initialKind: PackageKind; initialPref: "Any" | "Woman" }) {
-  const { cfg, tr, places, districts, draft, setDraft, user } = useApp();
+  const { cfg, tr, draft, setDraft, user } = useApp();
   const { t } = tr;
   const router = useRouter();
   const fieldErrors = useFieldErrors();
@@ -147,28 +148,9 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
           ))}
         </div>
         <p className="hint">{t("tnote")}</p>
-        <label>
-          <span>{t("district")}</span>
-          <select required value={f.district} onChange={(e) => set({ district: e.target.value })}>
-            <option value="">{t("pickDistrict")}</option>
-            {districts.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>{t("pickup")}</span>
-          <input required list="places" autoComplete="off" value={f.from} onChange={(e) => set({ from: e.target.value })} />
-        </label>
-        <label>
-          <span>{t("drop")}</span>
-          <input required list="places" autoComplete="off" value={f.to} onChange={(e) => set({ to: e.target.value })} />
-        </label>
-        <datalist id="places">
-          {places.map((p) => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
+        {/* the district comes from the pickup place that is picked */}
+        <LocationInput label={t("pickup")} value={f.from} area={f.area} onChange={(from) => set({ from })} onPlace={(p) => set({ area: p.area, district: p.district })} />
+        <LocationInput label={t("drop")} value={f.to} onChange={(to) => set({ to })} />
       </div>
 
       <div className="card">

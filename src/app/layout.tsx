@@ -18,11 +18,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { pricing, dicts, languages, places, districts, cars, areas } = await getAppConfig();
+  const { pricing, dicts, languages, places, districts, cars } = await getAppConfig();
   return (
     <html lang="en">
       <body>
-        <AppProvider cfg={pricing} dicts={dicts} languages={languages} places={places} districts={districts} cars={cars} areas={areas}>
+        <AppProvider cfg={pricing} dicts={dicts} languages={languages} places={places} districts={districts} cars={cars}>
           {children}
         </AppProvider>
       </body>

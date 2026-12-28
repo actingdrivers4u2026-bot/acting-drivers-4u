@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminGuard, call } from "./common";
 import Cars from "./Cars";
 import Areas from "./Areas";
+import Places from "./Places";
 import { PageLoader } from "@/components/Loader";
 
 type Str = Record<string, string>;
@@ -16,6 +17,18 @@ function Field({ label, hint, value, onChange }: { label: string; hint?: string;
       <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} />
       {hint && <small className="hint">{hint}</small>}
     </label>
+  );
+}
+
+/** A time span kept in hours, picked from a list. A value saved earlier that is not in the list stays selectable. */
+function Duration({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label><span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {[...new Set([0, 0.5, 1, 1.5, 2, 3, 4, 6, 12, 24, Number(value)])].sort((x, y) => x - y).map((h) => (
+          <option key={h} value={String(h)}>{h < 1 ? `${Math.round(h * 60)} minutes` : h === 1 ? "1 hour" : `${h} hours`}</option>
+        ))}
+      </select></label>
   );
 }
 
@@ -94,7 +107,7 @@ function Rates() {
       </div>
       <div className="card">
         <h2>Booking and cancel rules</h2>
-        <Field label="Book at least this many hours ahead" value={f.lead} onChange={set("lead")} />
+        <Duration label="Customers can book this soon before the start time" value={f.lead} onChange={set("lead")} />
         <div className="two">
           <Field label="Free cancel until (hours before)" value={f.cancelHours} onChange={set("cancelHours")} />
           <Field label="Cancel fee after that (₹)" value={f.cancelFee} onChange={set("cancelFee")} />
@@ -103,12 +116,40 @@ function Rates() {
           <select value={f.step} onChange={(e) => set("step")(e.target.value)}>
             <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
           </select></label>
-        <Field label="Driver can start the trip this many hours early" value={f.early} onChange={set("early")} />
+        <Duration label="Driver can start the trip this early" value={f.early} onChange={set("early")} />
         <label className="chk"><input type="checkbox" checked={paused} onChange={(e) => setPaused(e.target.checked)} /> Charge for paused time</label>
       </div>
       <button className="btn" type="button" onClick={save}>Save rates</button>
       {msg && <p className="hint">{msg}</p>}
     </>
+  );
+}
+
+function Commission() {
+  const [f, setF] = useState<Str | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    call<{ commission: Record<string, number> }>("/api/admin/config").then((r) => r.ok && setF(Object.fromEntries(Object.entries(r.data.commission).map(([k, v]) => [k, String(v)]))));
+  }, []);
+  if (!f) return <PageLoader />;
+  const set = (k: string) => (v: string) => setF({ ...f, [k]: v });
+  const save = async () => {
+    const n = (k: string) => (f[k] === "" ? NaN : Number(f[k]));
+    const r = await call<{ error?: string }>("/api/admin/config", { commission: { pct: n("pct"), freeRides: n("freeRides"), maxTrips: n("maxTrips"), maxAmount: n("maxAmount") } });
+    setMsg(r.ok ? "Saved. The percentage applies to trips finished from now on." : "Not saved: " + (r.data.error ?? r.status) + ". Please check the numbers.");
+  };
+  return (
+    <div className="card">
+      <h2>Driver commission</h2>
+      <Field label="Commission (% of the bill, bus ticket not counted)" value={f.pct} onChange={set("pct")} />
+      <Field label="Free rides for a new driver" value={f.freeRides} onChange={set("freeRides")} />
+      <div className="two">
+        <Field label="Stop new trips at (unpaid trips)" value={f.maxTrips} onChange={set("maxTrips")} />
+        <Field label="Or at this amount (₹)" value={f.maxAmount} onChange={set("maxAmount")} />
+      </div>
+      <button className="btn" type="button" onClick={save}>Save commission</button>
+      {msg && <p className="hint">{msg}</p>}
+    </div>
   );
 }
 
@@ -236,25 +277,6 @@ function Languages() {
   );
 }
 
-function Districts() {
-  const [text, setText] = useState("");
-  const [msg, setMsg] = useState("");
-  useEffect(() => { call<{ districts: string[] }>("/api/admin/config").then((r) => r.ok && setText(r.data.districts.join("\n"))); }, []);
-  const save = async () => {
-    const r = await call<{ error?: string }>("/api/admin/config", { districts: text.split("\n").map((s) => s.trim()).filter(Boolean) });
-    setMsg(r.ok ? "Saved." : "Not saved: " + (r.data.error ?? r.status));
-  };
-  return (
-    <div className="card">
-      <h2>Districts</h2>
-      <p className="hint">One per line. Removing a district does not delete old bookings.</p>
-      <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)} />
-      <button className="btn" type="button" onClick={save}>Save districts</button>
-      {msg && <p className="hint">{msg}</p>}
-    </div>
-  );
-}
-
 /** Shrinks a picture to at most 256 px and keeps transparency. */
 function toLogoDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -336,19 +358,20 @@ function Business() {
 }
 
 function View() {
-  const [tab, setTab] = useState<"rates" | "business" | "texts" | "languages" | "districts" | "areas" | "cars">("rates");
+  const [tab, setTab] = useState<"rates" | "commission" | "business" | "texts" | "languages" | "districts" | "areas" | "cars">("rates");
   return (
     <>
       <div className="chips" style={{ marginBottom: 14 }}>
-        {([["rates", "Rates"], ["business", "Business"], ["texts", "Texts"], ["languages", "Languages"], ["districts", "Districts"], ["areas", "Areas"], ["cars", "Cars"]] as const).map(([k, l]) => (
+        {([["rates", "Rates"], ["commission", "Commission"], ["business", "Business"], ["texts", "Texts"], ["languages", "Languages"], ["districts", "States & districts"], ["areas", "Areas"], ["cars", "Cars"]] as const).map(([k, l]) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
       {tab === "rates" && <Rates />}
+      {tab === "commission" && <Commission />}
       {tab === "business" && <Business />}
       {tab === "texts" && <Texts />}
       {tab === "languages" && <Languages />}
-      {tab === "districts" && <Districts />}
+      {tab === "districts" && <Places />}
       {tab === "areas" && <Areas />}
       {tab === "cars" && <Cars />}
     </>

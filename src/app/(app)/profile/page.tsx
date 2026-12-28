@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { SELF_EDIT_STATUSES } from "@/lib/driver";
 import DriverDetails from "@/components/DriverDetails";
+import BackToCustomer from "@/components/BackToCustomer";
 import { DriverQrCard } from "@/components/DriverQr";
 import DriverPhoto from "@/components/DriverPhoto";
 import { waUrl } from "@/lib/render";
@@ -56,6 +57,7 @@ export default function Profile() {
       {user && !user.driverStatus && !user.isAdmin && (
         <button className="btn alt" type="button" style={{ marginBottom: 14 }} onClick={registerAsDriver}>{t("drvBecome")}</button>
       )}
+      {user?.driverStatus === "incomplete" && <div style={{ marginBottom: 14 }}><BackToCustomer /></div>}
       {canEdit && <DriverPhoto />}
       {user?.isDriver && <DriverQrCard />}
       {canEdit && <DriverDetails />}

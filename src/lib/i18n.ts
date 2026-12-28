@@ -49,6 +49,10 @@ export function makeTranslator(cfg: PricingConfig, dicts: Dicts, lang: string): 
   const s2 = eligible[1] ?? s1;
   const maxH = cfg.slabs[cfg.slabs.length - 1].upToHours;
   const slabFmt = String(dict.slabFmt ?? en.slabFmt ?? "");
+  // "30 minutes", "1 hour", "2 hours"
+  const mins = Math.round(cfg.leadHours * 60);
+  const [leadKey, leadN] = !mins || mins % 60 ? ["leadMin", mins] : [mins === 60 ? "leadHour" : "leadHours", mins / 60];
+  const leadText = String(dict[leadKey] ?? en[leadKey] ?? "{x}").replace("{x}", String(leadN));
   const globals: Record<string, string> = {
     rate1: money(s1.rate), up1: String(s1.upToHours),
     rate2: money(s2.rate), up2: String(s2.upToHours),
@@ -57,7 +61,7 @@ export function makeTranslator(cfg: PricingConfig, dicts: Dicts, lang: string): 
     extraRate: money(cfg.fullDay.extraHourRate),
     hillPrice: money(cfg.hillStation.price), hillHours: String(cfg.hillStation.hours),
     hillExtra: money(cfg.hillStation.extraHourRate),
-    lead: String(cfg.leadHours), step: String(cfg.billing.stepMinutes),
+    lead: leadText, step: String(cfg.billing.stepMinutes),
     cancelHours: String(cfg.cancel.freeBeforeHours), cancelFee: money(cfg.cancel.fee),
     phone: cfg.business.phoneDisplay, fareRate: money(cfg.returnFare.perHour),
     nightFrom: hourText(cfg.night.startHour), nightTo: hourText(cfg.night.endHour),

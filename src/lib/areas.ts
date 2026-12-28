@@ -2,8 +2,9 @@
 export interface Area {
   district: string;
   name: string;
-  lat: number;
-  lng: number;
+  /** places a user added may have no position yet */
+  lat?: number;
+  lng?: number;
 }
 
 const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -37,13 +38,15 @@ export function parseAreaLines(district: string, text: unknown): Area[] | null {
   if (lines.length > 500) return null;
   const out: Area[] = [];
   for (const line of lines) {
-    const m = /^([A-Za-z0-9][A-Za-z0-9 .()'&-]{1,39}?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(line);
+    // "Name" or "Name, latitude, longitude"
+    const m = /^([A-Za-z0-9][A-Za-z0-9 .()'&-]{1,59}?)(?:\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?))?$/.exec(line);
     if (!m) return null;
-    const [name, lat, lng] = [m[1].replace(/\s+/g, " "), Number(m[2]), Number(m[3])];
-    if (lat < 6 || lat > 38 || lng < 68 || lng > 98) return null;
+    const name = m[1].replace(/\s+/g, " ");
+    const [lat, lng] = m[2] === undefined ? [undefined, undefined] : [Number(m[2]), Number(m[3])];
+    if (lat !== undefined && lng !== undefined && (lat < 6 || lat > 38 || lng < 68 || lng > 98)) return null;
     if (out.some((a) => norm(a.name) === norm(name))) return null;
-    out.push({ district, name, lat, lng });
+    out.push(lat === undefined ? { district, name } : { district, name, lat, lng });
   }
   return out;
 }
-export const areaLines = (areas: Area[], district: string) => areas.filter((a) => a.district === district).map((a) => `${a.name}, ${a.lat}, ${a.lng}`).join("\n");
+export const areaLines = (areas: Area[], district: string) => areas.filter((a) => a.district === district).map((a) => (a.lat === undefined ? a.name : `${a.name}, ${a.lat}, ${a.lng}`)).join("\n");

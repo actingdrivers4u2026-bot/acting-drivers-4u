@@ -16,8 +16,10 @@ test("finds the area written in a place, within its district only", () => {
 });
 
 test("rejects bad area lines", () => {
-  for (const bad of ["Porur", "Porur, 80.15, 13.03", "Porur, 13, 80\nporur, 13, 80"]) assert.equal(parseAreaLines("Chennai", bad), null);
+  for (const bad of ["P", "Porur, 80.15, 13.03", "Porur, 13", "Porur, 13, 80\nporur, 13, 80"]) assert.equal(parseAreaLines("Chennai", bad), null);
   assert.deepEqual(parseAreaLines("Chennai", ""), []);
+  // a name without a map position is fine
+  assert.deepEqual(parseAreaLines("Chennai", "Porur"), [{ district: "Chennai", name: "Porur" }]);
 });
 
 test("the starting list is itself valid", () => {

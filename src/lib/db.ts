@@ -217,6 +217,12 @@ export async function setWantsDriver(mobile: string): Promise<void> {
   });
 }
 
+/** Back to a customer account. Only for someone who has not sent a driver registration. */
+export async function clearWantsDriver(mobile: string): Promise<void> {
+  if (!dbEnabled()) return;
+  await rest(`settings?key=eq.${encodeURIComponent(intentKey(mobile))}`, { method: "DELETE" });
+}
+
 export async function setUserName(mobile: string, name: string): Promise<void> {
   if (!dbEnabled()) return;
   await rest(`users?mobile=eq.${encodeURIComponent(mobile)}`, {

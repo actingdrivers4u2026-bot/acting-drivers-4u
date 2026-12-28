@@ -7,7 +7,8 @@ import { earliestTripStartMs, finalBill, tripTimes } from "@/lib/trip";
 import { tripView } from "@/lib/tripView";
 import { vehicleNo } from "@/lib/vehicle";
 import { todayLocal } from "@/lib/time";
-import { customerLang, nBooking, notify } from "@/lib/notify";
+import { customerLang, driverLang, nBooking, notify } from "@/lib/notify";
+import { chargeCommission, duesFor } from "@/lib/commissionDb";
 
 const num = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
 
@@ -73,6 +74,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string; a
       final_quote: { lines: bill.lines, billedHours: bill.billedHours, days: bill.days },
       trip_inputs: { busFare: busFare ?? null, extraHours: extraHours ?? null },
     });
+    if (ok && b.driver_id) {
+      const before = (await duesFor([b.driver_id])).get(b.driver_id);
+      await chargeCommission(ref, b.driver_id, bill.total, bill.lines);
+      const after = (await duesFor([b.driver_id])).get(b.driver_id);
+      if (after?.blocked && !before?.blocked && b.drivers) {
+        notify([{ mobile: b.drivers.mobile, kind: "commission_due", lang: driverLang(b.drivers.languages), input: { amount: after.due }, url: "/driver" }]);
+      }
+    }
   } else if (action === "paid") {
     const method = body.method === "cash" || body.method === "upi" ? body.method : null;
     if (!method) return NextResponse.json({ error: "INVALID_METHOD" }, { status: 400 });

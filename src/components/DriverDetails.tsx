@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { GEARS, LANGUAGES } from "@/lib/driver";
-import { DriverAreaField } from "./AreaFields";
+import { AreaSearch, DistrictSearch } from "./PlaceSearch";
 import { useApp } from "./AppProvider";
 import { useFieldErrors } from "./fields";
 import { BusyOverlay, PageLoader } from "./Loader";
@@ -14,7 +14,7 @@ interface Details {
 
 /** The approved driver's own details, on the Profile page. */
 export default function DriverDetails() {
-  const { tr, districts, user } = useApp();
+  const { tr, user } = useApp();
   const { t } = tr;
   const fieldErrors = useFieldErrors();
   const [d, setD] = useState<Details | null>(null);
@@ -59,14 +59,8 @@ export default function DriverDetails() {
       <BusyOverlay show={busy} />
       <h2>{t("you")}</h2>
       <label><span>{t("dAddr")}</span><input required minLength={5} maxLength={200} value={d.address} onChange={(e) => set({ address: e.target.value })} /></label>
-      <label>
-        <span>{t("dDistrict")}</span>
-        <select required value={d.district} onChange={(e) => set({ district: e.target.value })}>
-          <option value="">{t("pickDistrict")}</option>
-          {districts.map((x) => <option key={x} value={x}>{x}</option>)}
-        </select>
-      </label>
-      <DriverAreaField district={d.district} value={d.city} onChange={(city) => set({ city })} />
+      <DistrictSearch label={t("dDistrict")} required value={d.district} onChange={(district) => set({ district, city: "" })} />
+      <AreaSearch district={d.district} label={t("areaMine")} required value={d.city} onChange={(city) => set({ city })} />
       <div>
         <label><span>{t("dPin")}</span><input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} value={d.pincode} onChange={(e) => set({ pincode: e.target.value })} /></label>
       </div>

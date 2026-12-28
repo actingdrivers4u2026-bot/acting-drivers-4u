@@ -1,10 +1,16 @@
 // Database calls used only by the admin API. Every list is filtered by the admin's districts here and again in the route.
 import { cached } from "./cache.ts";
+import { PLACE_RE } from "./placeSearch.ts";
 import { allPages, chunks } from "./paging.ts";
 import { countPeople, notRegistered } from "./people.ts";
 import { rest, getBookingByRef } from "./db.ts";
 import { scopeFilter, type AdminCtx } from "./adminScope.ts";
 import { driverConflict, type WindowBooking } from "./adminRules.ts";
+import { cancelRecords, onWatch, WATCH_DAYS, type CancelRecord, type CancelRow } from "./cancelWatch.ts";
+import { getDicts } from "./config.ts";
+import { NO_STATS, type DriverStats } from "./driverScore.ts";
+import { NO_DUES } from "./commission.ts";
+import { duesFor } from "./commissionDb.ts";
 import type { PricingConfig } from "./pricing/engine.ts";
 
 const enc = encodeURIComponent;
@@ -63,7 +69,7 @@ export interface BookingListItem {
 export async function listBookings(a: AdminCtx, f: { status?: string; q?: string; district?: string }, page = { offset: 0, limit: 100 }): Promise<BookingListItem[]> {
   let url = `bookings?order=start_date.desc,start_time.desc,ref.desc&limit=${page.limit + 1}&offset=${page.offset}&select=ref,status,kind,district,start_date,start_time,pickup,drop_location,name,mobile,total,final_total,driver_id,drivers!bookings_driver_id_fkey(name)`;
   if (f.status && /^(new|assigned|ongoing|completed|cancelled)$/.test(f.status)) url += `&status=eq.${f.status}`;
-  if (f.district && /^[A-Za-z][A-Za-z .-]{1,40}$/.test(f.district)) url += `&district=eq.${enc(f.district)}`;
+  if (f.district && PLACE_RE.test(f.district)) url += `&district=eq.${enc(f.district)}`;
   const q = (f.q ?? "").replace(/[^A-Za-z0-9 ]/g, "").trim().slice(0, 20);
   if (q) url += `&or=(ref.ilike.*${enc(q)}*,mobile.ilike.*${enc(q)}*,name.ilike.*${enc(q)}*)`;
   return json<BookingListItem[]>(await rest(url + scopeFilter(a), { cache: "no-store" }));
@@ -97,7 +103,7 @@ const NEAR_COLS = ",pincode,base_lat,base_lng";
 export async function listDrivers(a: AdminCtx, f: { status?: string; district?: string }, page = { offset: 0, limit: 200 }): Promise<DriverListItem[]> {
   let url = `drivers?order=created_at.desc,id.desc&limit=${page.limit + 1}&offset=${page.offset}&select=${DRIVER_COLS}`;
   if (f.status && /^(pending|approved|rejected|suspended|needs_update|hold)$/.test(f.status)) url += `&status=eq.${f.status}`;
-  if (f.district && /^[A-Za-z][A-Za-z .-]{1,40}$/.test(f.district)) url += `&district=eq.${enc(f.district)}`;
+  if (f.district && PLACE_RE.test(f.district)) url += `&district=eq.${enc(f.district)}`;
   return json<DriverListItem[]>(await rest(url + scopeFilter(a), { cache: "no-store" }));
 }
 
@@ -107,6 +113,51 @@ export async function getDriverFull(id: number) {
     { cache: "no-store" },
   );
   return (await json<(DriverListItem & Record<string, unknown>)[]>(r))[0] ?? null;
+}
+
+/** Customer cancellations after a driver was assigned, for the last 90 days. */
+export async function driverCancelRecords(): Promise<Map<number, CancelRecord>> {
+  const since = new Date(Date.now() - WATCH_DAYS * 86400000).toISOString();
+  const rows = await allPages(async (offset, limit) =>
+    json<CancelRow[]>(await rest(`bookings?status=eq.cancelled&driver_id=not.is.null&cancelled_at=gte.${since}&select=driver_id,cancel_reason,user_mobile&order=ref.asc&limit=${limit}&offset=${offset}`, { cache: "no-store" })),
+  );
+  return cancelRecords(rows, ((await getDicts()).en.cancelReasons ?? []) as string[]);
+}
+
+/** Ratings and trips of the last 90 days, per driver. */
+export async function driverStats(): Promise<Map<number, DriverStats>> {
+  const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+  const read = <T>(path: string) => allPages(async (offset, limit) => json<T[]>(await rest(`${path}&order=id.asc&limit=${limit}&offset=${offset}`, { cache: "no-store" })));
+  const [ratings, trips] = await Promise.all([
+    read<{ driver_id: number; overall: number }>(`ratings?created_at=gte.${ago(WATCH_DAYS)}&select=driver_id,overall`),
+    read<{ driver_id: number; status: string; start_date: string }>(`bookings?status=in.(assigned,ongoing,completed)&driver_id=not.is.null&start_date=gte.${ago(WATCH_DAYS).slice(0, 10)}&select=driver_id,status,start_date`),
+  ]);
+  const out = new Map<number, DriverStats>();
+  const of = (id: number) => out.get(id) ?? out.set(id, { ...NO_STATS }).get(id)!;
+  for (const r of ratings) { const s = of(r.driver_id); s.ratings++; s.ratingSum += r.overall; }
+  const week = ago(7).slice(0, 10);
+  for (const t of trips) {
+    const s = of(t.driver_id);
+    if (t.status === "completed") s.done++;
+    if (t.start_date >= week) s.week++;
+  }
+  return out;
+}
+
+/** Drivers who owe commission, most first. */
+export async function listDueDrivers(a: AdminCtx) {
+  const dues = await duesFor();
+  const ids = [...dues].filter(([, x]) => x.due > 0).map(([id]) => id);
+  const parts = await Promise.all(chunks(ids, 200).map(async (part) => json<DriverListItem[]>(await rest(`drivers?id=in.(${part.join(",")})&select=${DRIVER_COLS}${scopeFilter(a)}`, { cache: "no-store" }))));
+  return parts.flat().map((d) => ({ ...d, dues: dues.get(d.id)! })).sort((x, y) => y.dues.due - x.dues.due);
+}
+
+/** Drivers the office should call, worst first. */
+export async function listWatchDrivers(a: AdminCtx) {
+  const records = await driverCancelRecords();
+  const ids = [...records].filter(([, r]) => onWatch(r)).map(([id]) => id);
+  const parts = await Promise.all(chunks(ids, 200).map(async (part) => json<DriverListItem[]>(await rest(`drivers?id=in.(${part.join(",")})&select=${DRIVER_COLS}${scopeFilter(a)}`, { cache: "no-store" }))));
+  return parts.flat().map((d) => ({ ...d, cancels: records.get(d.id)! })).sort((x, y) => y.cancels.asked - x.cancels.asked || y.cancels.count - x.cancels.count);
 }
 
 const WCOLS = "ref,status,kind,start_date,start_time,end_date,hours,driver_id";
@@ -131,11 +182,12 @@ export async function candidateDrivers(a: AdminCtx, cfg: PricingConfig, target: 
   const drivers = await allPages(async (offset, limit) =>
     json<DriverListItem[]>(await rest(`drivers?status=eq.approved&order=name.asc,id.asc&limit=${limit}&offset=${offset}&select=${DRIVER_COLS}${NEAR_COLS}${scopeFilter(a)}`, { cache: "no-store" })),
   );
-  const wins = await loadWindows(drivers.map((d) => d.id));
+  const ids = drivers.map((d) => d.id);
+  const [wins, records, stats, dues] = await Promise.all([loadWindows(ids), driverCancelRecords(), driverStats(), duesFor(ids)]);
   const now = Date.now();
   const byDriver = new Map<number, WindowBooking[]>();
   for (const w of wins) byDriver.set(w.driver_id, [...(byDriver.get(w.driver_id) ?? []), w]);
-  return drivers.map((d) => ({ ...d, conflict: driverConflict(cfg, target, byDriver.get(d.id) ?? [], now) }));
+  return drivers.map((d) => ({ ...d, cancels: records.get(d.id) ?? null, stats: stats.get(d.id) ?? NO_STATS, dues: dues.get(d.id) ?? NO_DUES, conflict: driverConflict(cfg, target, byDriver.get(d.id) ?? [], now) }));
 }
 
 /** Same check for one driver, used again at the moment of assigning. */

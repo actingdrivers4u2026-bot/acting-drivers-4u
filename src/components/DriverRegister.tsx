@@ -7,7 +7,7 @@ import { ageOn, GEARS, LANGUAGES } from "@/lib/driver";
 import { todayLocal } from "@/lib/time";
 import { compress } from "@/lib/compress";
 import { PhotoPick, useFieldErrors } from "./fields";
-import { DriverAreaField } from "./AreaFields";
+import { AreaSearch, DistrictSearch } from "./PlaceSearch";
 import { useApp } from "./AppProvider";
 import { BusyOverlay, PageLoader } from "@/components/Loader";
 
@@ -25,7 +25,7 @@ type Status =
 const MSG: Record<string, string> = { ALREADY_REGISTERED: "dExists", NO_DB: "dNoDb", NOT_LOGGED_IN: "dNeedLogin", INVALID_FILE: "dErrFile" };
 
 export default function DriverRegister() {
-  const { tr, user, districts, cfg, refreshUser } = useApp();
+  const { tr, user, cfg, refreshUser } = useApp();
   const { t } = tr;
   // Until changed on screen, both come from the saved application.
   const [district, setDistrict] = useState<string | null>(null);
@@ -159,14 +159,8 @@ export default function DriverRegister() {
           <select name="gender" required defaultValue={edit?.gender ?? "Man"}><option value="Man">{t("gMan")}</option><option value="Woman">{t("gWoman")}</option></select>
         </label>
         <label><span>{t("dAddr")}</span><input name="address" defaultValue={edit?.address} required minLength={5} maxLength={200} autoComplete="street-address" /></label>
-        <label>
-          <span>{t("dDistrict")}</span>
-          <select name="district" required defaultValue={edit?.district ?? ""} onChange={(e) => setDistrict(e.target.value)}>
-            <option value="">{t("pickDistrict")}</option>
-            {districts.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
-        </label>
-        <DriverAreaField district={district ?? edit?.district ?? ""} value={city ?? edit?.city ?? ""} onChange={setCity} />
+        <DistrictSearch label={t("dDistrict")} name="district" required value={district ?? edit?.district ?? ""} onChange={(v) => { setDistrict(v); setCity(""); }} />
+        <AreaSearch district={district ?? edit?.district ?? ""} label={t("areaMine")} name="city" required value={city ?? edit?.city ?? ""} onChange={setCity} />
         <div>
           <label><span>{t("dPin")}</span><input name="pincode" defaultValue={edit?.pincode} required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} /></label>
         </div>

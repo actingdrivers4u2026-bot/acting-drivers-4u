@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useApp } from "../AppProvider";
+import { DistrictSearch } from "../PlaceSearch";
 import { AdminGuard, call } from "./common";
 
 interface A { mobile: string; name: string; role: string; districts: string[]; can_view_docs: boolean; active: boolean }
@@ -9,7 +9,6 @@ const EMPTY: A = { mobile: "", name: "", role: "admin", districts: [], can_view_
 const ROLE: Record<string, string> = { super: "Super admin", admin: "Admin (all districts)", area: "Area admin" };
 
 function View() {
-  const { districts } = useApp();
   const [list, setList] = useState<A[]>([]);
   const [f, setF] = useState<A>(EMPTY);
   const [msg, setMsg] = useState("");
@@ -44,9 +43,9 @@ function View() {
           </select></label>
         {f.role === "area" && (
           <>
-            <p className="hint">Districts</p>
+            <DistrictSearch label="Add a district" value="" onChange={(d) => d && !f.districts.includes(d) && toggle(d)} />
             <div className="chips">
-              {districts.map((d) => <button key={d} type="button" aria-pressed={f.districts.includes(d)} onClick={() => toggle(d)}>{d}</button>)}
+              {f.districts.map((d) => <button key={d} type="button" aria-pressed onClick={() => toggle(d)}>{d} ✕</button>)}
             </div>
           </>
         )}

@@ -46,7 +46,7 @@ export function parseDriver(f: Record<string, unknown>, today: string, ownMobile
   const address = clean(f.address, 200);
   const city = clean(f.city, 60);
   if (address.length < 5 || city.length < 2) return bad("INVALID_ADDRESS");
-  const district = clean(f.district, 41);
+  const district = clean(f.district, 60);
   if (districts && !districts.includes(district)) return bad("INVALID_DISTRICT");
   const pincode = clean(f.pincode, 20);
   if (!/^[1-9]\d{5}$/.test(pincode)) return bad("INVALID_PINCODE");
@@ -94,7 +94,7 @@ export function parseDriverContact(f: Record<string, unknown>, ownMobile: string
   const address = clean(f.address, 200);
   const city = clean(f.city, 60);
   if (address.length < 5 || city.length < 2) return bad("INVALID_ADDRESS");
-  const district = clean(f.district, 41);
+  const district = clean(f.district, 60);
   if (districts && !districts.includes(district)) return bad("INVALID_DISTRICT");
   const pincode = clean(f.pincode, 20);
   if (!/^[1-9]\d{5}$/.test(pincode)) return bad("INVALID_PINCODE");

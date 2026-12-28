@@ -13,9 +13,10 @@ test("customer message has driver details, time, places, estimate", () => {
   for (const s of ["AD7K3M9P", "Murugan S", "9876543210", "10:00 AM", "Kolapakkam", "Chennai Airport", "Swift", "₹480", "4 hours", "round trip", "https://app.example"]) assert.ok(m.includes(s), s);
   assert.ok(!m.includes("8015559213"), "customer's own number is not repeated");
 });
-test("driver message has customer details", () => {
+test("driver message has the trip details, without the customer's number", () => {
   const m = driverMessage("en", b, "https://app.example");
-  for (const s of ["Kali Muthu", "8015559213", "Kolapakkam", "Chennai Airport", "Swift (Manual)", "AD7K3M9P", "/driver"]) assert.ok(m.includes(s), s);
+  for (const s of ["Kali Muthu", "Kolapakkam", "Chennai Airport", "Swift (Manual)", "AD7K3M9P", "/driver"]) assert.ok(m.includes(s), s);
+  assert.ok(!m.includes("8015559213"));
 });
 test("Tamil messages carry the same facts", () => {
   const m = customerMessage("ta", b, "https://app.example");

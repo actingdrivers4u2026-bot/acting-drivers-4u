@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CarMake } from "@/lib/cars";
-import type { Area } from "@/lib/areas";
 import type { PricingConfig } from "@/lib/pricing/engine";
 import { makeTranslator, type Dicts, type Translator } from "@/lib/i18n";
 import type { Trip } from "@/lib/render";
@@ -39,7 +38,6 @@ interface Ctx {
   places: string[];
   districts: string[];
   cars: CarMake[];
-  areas: Area[];
   langs: string[];
   /** each language written in its own letters, e.g. { en: "English", ta: "தமிழ்" } */
   langNames: Record<string, string>;
@@ -76,7 +74,6 @@ export function AppProvider({
   places,
   districts,
   cars,
-  areas,
   children,
 }: {
   cfg: PricingConfig;
@@ -86,7 +83,6 @@ export function AppProvider({
   places: string[];
   districts: string[];
   cars: CarMake[];
-  areas: Area[];
   children: ReactNode;
 }) {
   const [dicts, setDicts] = useState<Dicts>(firstDicts);
@@ -194,6 +190,6 @@ export function AppProvider({
   const tr = useMemo(() => makeTranslator(cfg, dicts, lang), [cfg, dicts, lang]);
   const trEn = useMemo(() => makeTranslator(cfg, dicts, "en"), [cfg, dicts]);
 
-  const value: Ctx = { areas, cars, districts, user, refreshUser, logout, cfg, places, langs, langNames, lang, setLang, tr, trEn, draft, setDraft, bookings, addBooking };
+  const value: Ctx = { cars, districts, user, refreshUser, logout, cfg, places, langs, langNames, lang, setLang, tr, trEn, draft, setDraft, bookings, addBooking };
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

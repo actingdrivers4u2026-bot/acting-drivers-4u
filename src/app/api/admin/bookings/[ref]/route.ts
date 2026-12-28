@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { rankDrivers } from "@/lib/assign";
 import { requireAdmin } from "@/lib/admin";
 import { candidateDrivers, getBookingByRef, getDriverFull, getRatingFull, listEvents } from "@/lib/adminDb";
 import { inScope } from "@/lib/adminScope";
 import { findArea } from "@/lib/areas";
-import { getAreas, getPricing } from "@/lib/config";
+import { getPricing } from "@/lib/config";
+import { areasOf } from "@/lib/geo";
 import { closeness, nearness } from "@/lib/nearby";
 import { tripView } from "@/lib/tripView";
 
@@ -17,7 +19,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   const canAssign = b.status === "new" || b.status === "assigned";
   const drivers = canAssign ? await candidateDrivers(a, await getPricing(), { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours }) : [];
   // Positions come from the area named in the address, so older bookings and drivers are covered too.
-  const areas = await getAreas();
+  // only places with a known position help here; only the districts of this booking and these drivers are loaded
+  const wanted = [...new Set([b.district, ...drivers.map((d) => d.district)].filter((x): x is string => !!x))];
+  const areas = (await Promise.all(wanted.map(areasOf))).flat().filter((a) => a.lat !== undefined);
   const at = findArea(areas, b.district, b.pickup);
   const saved = b as unknown as { pickup_lat?: number; pickup_lng?: number };
   const pickup = { text: b.pickup, district: b.district, lat: saved.pickup_lat ?? at?.lat, lng: saved.pickup_lng ?? at?.lng };
@@ -37,23 +41,23 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   // A driver the customer asked for from an earlier trip.
   const pid = (b as { preferred_driver_id?: number | null }).preferred_driver_id ?? null;
   const asked = pid ? drivers.find((d) => d.id === pid) : undefined;
-  // Worked out once per driver, then sorted. Only the best 100 go to the screen, so it stays quick with thousands of drivers.
-  const best = drivers
-    .map((d) => {
-      const n = near(d);
-      const fit = fitOf(d, n);
-      const rank = (d.id === pid && !d.conflict && fit.woman ? -1 : 0) + (d.conflict || !fit.woman ? 1e9 : 0) + Object.values(fit).filter((x) => !x).length * 1e6 + closeness(n);
-      return { rank, row: { ...d, fit, near: n, requested: d.id === pid } };
-    })
-    .sort((x, y) => x.rank - y.rank)
-    .slice(0, 100)
-    .map((x) => x.row);
+  // Worked out once per driver, then sorted (see lib/assign). Only the best 100 go to the screen, so it stays quick with thousands of drivers.
+  const rows = drivers.map((d) => {
+    const cancels = d.cancels?.count ?? 0;
+    const about = {
+      rating: d.stats.ratings ? Math.round((d.stats.ratingSum / d.stats.ratings) * 10) / 10 : null,
+      trips: d.stats.done,
+      cancelPct: d.stats.done + cancels ? Math.round((cancels * 100) / (d.stats.done + cancels)) : 0,
+    };
+    return { ...d, fit: fitOf(d, near(d)), near: near(d), requested: d.id === pid, about };
+  });
+  const best = rankDrivers(rows, (d) => ({ ...d, cancels: d.cancels?.count ?? 0, closeness: closeness(d.near) })).slice(0, 100);
   const requested = pid
     ? {
         id: pid,
         name: asked?.name ?? (await getDriverFull(pid))?.name ?? "Driver",
-        available: !!asked && !asked.conflict && (b.driver_pref !== "Woman" || asked.is_woman),
-        why: !asked ? "not available to assign (not approved or not in your area)" : asked.conflict ? (asked.conflict.reason === "ongoing" ? `on a trip now (${asked.conflict.ref})` : `has booking ${asked.conflict.ref} at that time`) : b.driver_pref === "Woman" && !asked.is_woman ? "customer wants a woman driver" : "",
+        available: !!asked && !asked.conflict && !asked.dues.blocked && (b.driver_pref !== "Woman" || asked.is_woman),
+        why: !asked ? "not available to assign (not approved or not in your area)" : asked.conflict ? (asked.conflict.reason === "ongoing" ? `on a trip now (${asked.conflict.ref})` : `has booking ${asked.conflict.ref} at that time`) : asked.dues.blocked ? `has unpaid commission of ₹${asked.dues.due}` : b.driver_pref === "Woman" && !asked.is_woman ? "customer wants a woman driver" : "",
       }
     : null;
   return NextResponse.json(

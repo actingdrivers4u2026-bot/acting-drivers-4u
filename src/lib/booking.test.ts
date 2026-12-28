@@ -7,7 +7,7 @@ import { whatsappText, summaryRows } from "./render.ts";
 import type { PricingConfig } from "./pricing/engine.ts";
 
 const rd = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
-const cfg = rd("../data/pricing.json") as PricingConfig;
+const cfg = { ...(rd("../data/pricing.json") as PricingConfig), leadHours: 2 }; // the lead-time rules are tested with 2 hours
 const dicts: Dicts = { en: rd("../data/i18n/en.json"), ta: rd("../data/i18n/ta.json") };
 const now = Date.UTC(2027, 5, 1, 4, 0); // 09:30 IST
 

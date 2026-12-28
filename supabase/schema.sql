@@ -202,8 +202,14 @@ on conflict (mobile) do update set role = 'super', active = true;
 -- ===== Part: places for "nearest driver" (filled later by a maps service; the app works without them) =====
 alter table drivers add column if not exists base_lat double precision;
 alter table drivers add column if not exists base_lng double precision;
+
+-- Map points for pickup and drop, for choosing on a map later. All optional: old bookings stay as they are.
 alter table bookings add column if not exists pickup_lat double precision;
 alter table bookings add column if not exists pickup_lng double precision;
+alter table bookings add column if not exists pickup_place_id text;   -- the map service's id for the place
+alter table bookings add column if not exists drop_lat double precision;
+alter table bookings add column if not exists drop_lng double precision;
+alter table bookings add column if not exists drop_place_id text;
 
 -- ===== Part: small driver photo for the customer screen =====
 alter table drivers add column if not exists thumb_path text;
@@ -250,3 +256,26 @@ alter table bookings add column if not exists policy_no text;
 -- ===== Part: speed, for when there are many bookings =====
 create index if not exists bookings_driver_idx on bookings (driver_id, status);
 create index if not exists bookings_status_date_idx on bookings (status, start_date);
+
+-- ===== Part: driver commission =====
+alter table bookings add column if not exists commission numeric;   -- set when the trip is finished
+create table if not exists commission_payments (
+  id bigint generated always as identity primary key,
+  driver_id bigint not null references drivers (id),
+  amount numeric not null check (amount > 0),
+  note text,
+  received_by text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists commission_payments_driver_idx on commission_payments (driver_id);
+alter table commission_payments enable row level security;
+grant all on commission_payments to service_role;
+
+-- ===== Part: let the app's server key use the tables (new Supabase projects do not do this by themselves) =====
+-- Only service_role (server side). The public key still gets nothing.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;

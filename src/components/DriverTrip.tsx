@@ -24,7 +24,7 @@ interface View {
   car: string;
   gear: string;
   vehicleNo: string | null;
-  customer: { name: string; mobile: string };
+  customer: { name: string; mobile: string | null };
   total: number;
   canStartAt: string;
   today: string;
@@ -124,8 +124,10 @@ export default function DriverTrip({ refId }: { refId: string }) {
         <Row label={t("drvCustomer")} value={v.customer.name} />
         {v.status === "cancelled" ? (
           <p className="hint err">{t("statusCancelled")}</p>
-        ) : (
+        ) : v.customer.mobile ? (
           <a className="btn alt" href={`tel:+91${v.customer.mobile}`}>{v.customer.mobile}</a>
+        ) : (
+          v.status === "assigned" && <p className="hint">{t("drvNumberLater")}</p>
         )}
       </div>
 

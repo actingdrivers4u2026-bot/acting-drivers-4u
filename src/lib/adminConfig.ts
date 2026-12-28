@@ -1,8 +1,9 @@
 // Rules for what an admin may change in the rates, and the check that runs before saving.
+import { PLACE_RE } from "./placeSearch.ts";
 import { sniffImage } from "./driver.ts";
 import type { PricingConfig } from "./pricing/engine.ts";
 
-export const DISTRICT_RE = /^[A-Za-z][A-Za-z .-]{1,40}$/;
+export const DISTRICT_RE = PLACE_RE;
 
 const isNum = (n: unknown, min: number, max: number): n is number => typeof n === "number" && Number.isFinite(n) && n >= min && n <= max;
 const isInt = (n: unknown, min: number, max: number): n is number => isNum(n, min, max) && Number.isInteger(n);
@@ -49,7 +50,7 @@ export function mergePricing(current: PricingConfig, input: unknown): { ok: true
 }
 
 export function parseDistricts(input: unknown): string[] | null {
-  if (!Array.isArray(input) || input.length === 0 || input.length > 100) return null;
+  if (!Array.isArray(input) || input.length === 0 || input.length > 2000) return null;
   const out = input.map((x) => (typeof x === "string" ? x.trim() : ""));
   if (out.some((x) => !DISTRICT_RE.test(x)) || new Set(out).size !== out.length) return null;
   return out;

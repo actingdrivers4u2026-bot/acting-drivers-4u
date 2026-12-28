@@ -10,6 +10,8 @@ export interface Trip {
   hours?: number;
   endDate?: string;
   district: string;
+  /** the place picked for pickup; `from` contains it */
+  area?: string;
   from: string;
   to: string;
   name: string;

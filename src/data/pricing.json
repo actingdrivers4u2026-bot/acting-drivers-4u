@@ -20,7 +20,7 @@
     "startHour": 22,
     "endHour": 6
   },
-  "leadHours": 2,
+  "leadHours": 0.5,
   "slabs": [
     {
       "upToHours": 3,
