@@ -9,10 +9,14 @@ const noStore = { "Cache-Control": "no-store" };
 export async function GET(req: Request) {
   const s = await getSession(req);
   if (!s) return NextResponse.json({ user: null }, { headers: noStore });
-  const name = s.name ?? (await getUser(s.mobile))?.name ?? null;
+  // The saved name wins over the one in the cookie: it may have been changed on another device.
+  const name = (await getUser(s.mobile).catch(() => null))?.name ?? s.name ?? null;
   // "incomplete": chose Driver at sign-up and has not yet sent the registration for review.
   const driverStatus = (await getDriverSelf(s.mobile).catch(() => null))?.status ?? ((await getWantsDriver(s.mobile)) ? "incomplete" : null);
-  return NextResponse.json({ user: { mobile: s.mobile, name, isAdmin: await isAdminMobile(s.mobile), isDriver: driverStatus === "approved", driverStatus } }, { headers: noStore });
+  const res = NextResponse.json({ user: { mobile: s.mobile, name, isAdmin: await isAdminMobile(s.mobile), isDriver: driverStatus === "approved", driverStatus } }, { headers: noStore });
+  // Every time the app is opened the login runs for another SESSION_DAYS, so only someone who stays away that long is logged out.
+  res.cookies.set(SESSION_COOKIE, await createSession(s.mobile, name), cookieOptions(SESSION_DAYS * 86400));
+  return res;
 }
 
 /** Saves the name (first registration step, or later from Profile). */
