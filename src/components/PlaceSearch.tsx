@@ -13,6 +13,32 @@ interface Props {
   placeholder?: string;
 }
 
+/**
+ * On a phone the keyboard covers the lower half of the screen. While a search box is in use it is moved to the top,
+ * so the results can be seen, and the bottom bar is put away.
+ */
+function useLift(open: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || !window.matchMedia("(max-width: 767px)").matches) return;
+    // the room added under the page lets even the last box on it reach the top
+    document.body.classList.add("searching");
+    const lift = () => box.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    // again once the keyboard has finished opening
+    const timers = [setTimeout(lift, 50), setTimeout(lift, 400)];
+    window.visualViewport?.addEventListener("resize", lift);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.visualViewport?.removeEventListener("resize", lift);
+      // a moment later, so the page does not move under the finger that just tapped something else
+      setTimeout(() => {
+        if (!document.activeElement?.closest(".psearch")) document.body.classList.remove("searching");
+      }, 250);
+    };
+  }, [open]);
+  return box;
+}
+
 /** A type-to-search box. The chosen value (never half-typed text) is what a form receives under `name`. */
 function SearchBox({ label, value, onChange, name, required, disabled, find, add, placeholder }: Props) {
   const { tr } = useApp();
@@ -23,6 +49,7 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => setText(value), [value]);
+  const box = useLift(open && !disabled);
   useEffect(() => {
     if (!open) return setLoading(false);
     let live = true;
@@ -35,12 +62,13 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
     input.current?.setCustomValidity(text && text !== value ? tr.t("placePick") : "");
   }, [text, value, tr]);
 
-  const pick = (v: string) => { input.current?.closest("label")?.removeAttribute("data-err"); setText(v); onChange(v); setOpen(false); setFailed(false); };
+  // leaving the box after a choice closes the keyboard
+  const pick = (v: string) => { input.current?.closest("label")?.removeAttribute("data-err"); setText(v); onChange(v); setOpen(false); setFailed(false); input.current?.blur(); };
   const typed = text.replace(/\s+/g, " ").trim();
   const canAdd = !!add && typed.length >= 2 && !items.some((i) => soundKey(i.value) === soundKey(typed));
 
   return (
-    <div className="psearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <div ref={box} className="psearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label>
         <span>{label}</span>
         <em className="pfield">
@@ -120,6 +148,7 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const box = useLift(open);
   // "..., Porur, Chennai": once picked, there is nothing more to search
   const picked = !!area && value.toLowerCase().includes(area.toLowerCase());
   const head = value.includes(",") ? value.slice(0, value.lastIndexOf(",") + 1) + " " : "";
@@ -151,6 +180,7 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
     onPlace?.(p);
     setOpen(false);
     setFailed(false);
+    input.current?.blur();
   };
   const add = async (district: string) => {
     const r = await fetch("/api/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ district, name: typed }) }).catch(() => null);
@@ -161,7 +191,7 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
   const canAdd = searching && pickup && !items.some((i) => soundKey(i.area) === soundKey(typed));
 
   return (
-    <div className="psearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <div ref={box} className="psearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <label>
         <span>{title}</span>
         <em className="pfield">

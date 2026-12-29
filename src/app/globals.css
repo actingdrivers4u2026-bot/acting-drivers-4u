@@ -324,3 +324,7 @@ body:has(.site){padding-bottom:0}
 .tabs a i em.upcoming{animation-name:blinkg}
 @keyframes blinkg{0%{box-shadow:0 0 0 0 rgba(22,163,74,.55)}70%{box-shadow:0 0 0 7px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
 .notice{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fff6d6;color:#5a4300;font-size:.88rem;font-weight:600}
+/* a search box in use on a phone: see useLift in PlaceSearch */
+.psearch{scroll-margin-top:calc(76px + env(safe-area-inset-top,0px))}
+body.searching{padding-bottom:75vh}
+body.searching .act,body.searching .tabs{display:none}
