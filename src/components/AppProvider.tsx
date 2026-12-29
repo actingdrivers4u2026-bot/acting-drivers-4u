@@ -12,6 +12,7 @@ export interface SavedBooking {
   token: string;
   ts: number;
   kind: Trip["kind"];
+  trip?: Trip["trip"];
   date: string;
   endDate?: string;
   from: string;

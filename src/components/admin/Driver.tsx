@@ -5,6 +5,7 @@ import type { Summary } from "@/lib/rating";
 import { Row } from "../ui";
 import { AdminGuard, call, STATUS_LABEL, when } from "./common";
 import { PageLoader } from "@/components/Loader";
+import DocPhoto from "./DocPhoto";
 
 type Dr = Record<string, any>;
 interface Commission { due: number; trips: number; blocked: boolean; canReceive: boolean; payments: { amount: number; note: string | null; created_at: string }[] }
@@ -112,7 +113,7 @@ function View({ id }: { id: string }) {
                 <div key={k}>
                   <p className="hint" style={{ margin: "8px 0 0" }}>{k === "photo" ? "Driver photo" : k === "licence" ? "Driving licence" : "Aadhaar (uploaded earlier)"}</p>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="docimg" alt={k} src={`/api/admin/drivers/${id}/doc/${k}`} />
+                  <DocPhoto label={k === "photo" ? "Driver photo" : k === "licence" ? "Driving licence" : "Aadhaar"} src={`/api/admin/drivers/${id}/doc/${k}`} />
                 </div>
               ) : null,
             )

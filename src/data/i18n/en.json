@@ -502,5 +502,7 @@
   "tourDone": "Got it",
   "tourAgain": "Show the app tour",
   "stayNote": "🍽️ The driver's food and stay are your responsibility. They are not included in this price.",
-  "stayDriver": "🍽️ Food and stay for this trip are to be provided by the car owner."
+  "stayDriver": "🍽️ Food and stay for this trip are to be provided by the car owner.",
+  "destination": "Destination",
+  "placeClear": "Clear"
 }

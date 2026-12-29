@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { dayCount, maxHourlyHours, quote, validateQuoteInput, type PackageKind, type TripType } from "@/lib/pricing/engine";
 import { earliestStart, FORM_GRACE_MIN, isBeforeEarliest } from "@/lib/time";
-import { kindKey, type Trip } from "@/lib/render";
+import { kindKey, toKey, type Trip } from "@/lib/render";
 import { useApp } from "./AppProvider";
 import BreakupModal from "./BreakupModal";
 import { Row, Verified } from "./ui";
@@ -159,7 +159,7 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
         <p className="hint">{t("tnote")}</p>
         {/* the district comes from the pickup place that is picked */}
         <LocationInput label={t("pickup")} value={f.from} area={f.area} onChange={(from) => set({ from })} onPlace={(p) => set({ area: p.area, district: p.district })} />
-        <LocationInput label={t("drop")} value={f.to} onChange={(to) => set({ to })} />
+        <LocationInput label={t(toKey(f.trip))} value={f.to} onChange={(to) => set({ to })} />
       </div>
 
       <div className="card">

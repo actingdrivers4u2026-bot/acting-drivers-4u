@@ -96,7 +96,7 @@ function View({ refId }: { refId: string }) {
         <Row label="When" value={b.date + (b.endDate && b.endDate !== b.date ? " to " + b.endDate : "") + " " + b.time} />
         {b.quote?.returnTime && <Row label="Return (approx)" value={(b.endDate ?? b.date) + " " + b.quote.returnTime} />}
         <Row label="Pickup" value={b.from} />
-        <Row label="Drop" value={b.to} />
+        <Row label={b.tripType === "Round" ? "Destination" : "Drop"} value={b.to} />
         <Row label="Customer" value={b.customer.name} />
         <a className="btn alt" href={`tel:+91${b.customer.mobile}`}>{b.customer.mobile}</a>
         <Row label="Car" value={`${b.car}, ${b.gear}`} />

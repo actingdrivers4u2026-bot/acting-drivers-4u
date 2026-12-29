@@ -105,7 +105,7 @@ export default function Review() {
         return;
       }
       addBooking({
-        ref: data.ref, token: data.token, ts: Date.now(), kind: draft.kind, date: draft.date, endDate: draft.endDate,
+        ref: data.ref, token: data.token, ts: Date.now(), kind: draft.kind, trip: draft.trip, date: draft.date, endDate: draft.endDate,
         from: draft.from, to: draft.to, total: data.total, mobile: user.mobile,
       });
       if (data.stored) setLeaving(true); // the booking page is opening

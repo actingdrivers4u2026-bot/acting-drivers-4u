@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
-import { kindKey } from "@/lib/render";
+import { kindKey, toKey } from "@/lib/render";
 import { SAFETY_TEXT, voiceOrder } from "@/lib/voice";
 import { useApp } from "./AppProvider";
 import { Breakup, Row } from "./ui";
@@ -158,7 +158,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
         <Row label={t("date")} value={tr.date(v.date) + (v.endDate && v.endDate !== v.date ? " - " + tr.date(v.endDate) : "") + ", " + tr.time(v.time)} />
         {v.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.returnTime)}`} />}
         <Row label={t("pickup")} value={v.from} />
-        <Row label={t("drop")} value={v.to} />
+        <Row label={t(toKey(v.tripType))} value={v.to} />
         <Row label={t("ttype")} value={t(v.tripType === "Round" ? "round" : "single")} />
         <Row label={t("car")} value={`${v.car}, ${t(v.gear === "Manual" ? "manual" : "auto")}`} />
         {v.vehicleNo && <Row label={t("vehNo")} value={v.vehicleNo} />}

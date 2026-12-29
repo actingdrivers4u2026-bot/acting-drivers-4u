@@ -4,7 +4,7 @@ import SupportEmail from "./SupportEmail";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Quote } from "@/lib/pricing/engine";
-import { kindKey } from "@/lib/render";
+import { kindKey, toKey } from "@/lib/render";
 import { useApp } from "./AppProvider";
 import { Breakup, Row, Verified } from "./ui";
 import Stars from "./Stars";
@@ -18,6 +18,7 @@ interface View {
   live: TripLive;
   rated: number | null;
   kind: "Hourly" | "Day" | "Hill";
+  tripType: string;
   date: string;
   time: string;
   endDate: string | null;
@@ -167,7 +168,7 @@ export default function BookingView({ refId, token }: { refId: string; token: st
         <Row label={v.kind === "Hourly" ? t("date") : t("dates")} value={tr.date(v.date) + (v.endDate && v.endDate !== v.date ? " - " + tr.date(v.endDate) : "") + ", " + tr.time(v.time)} />
         {v.quote.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.quote.returnTime)}`} />}
         <Row label={t("pickup")} value={v.from} />
-        <Row label={t("drop")} value={v.to} />
+        <Row label={t(toKey(v.tripType))} value={v.to} />
         <Row label={t("approx")} value={tr.money(v.total)} />
       </div>
 

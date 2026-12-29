@@ -328,3 +328,14 @@ body:has(.site){padding-bottom:0}
 .psearch{scroll-margin-top:calc(76px + env(safe-area-inset-top,0px))}
 body.searching{padding-bottom:75vh}
 body.searching .act,body.searching .tabs{display:none}
+.pclear{position:absolute;right:6px;top:50%;width:32px;height:32px;margin-top:-16px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:.85rem;cursor:pointer;padding:0}
+.docbtn{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:zoom-in}
+.docbtn span{display:block;font-size:.85rem;color:var(--mute);padding:4px 0}
+.zoom{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
+.zbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
+.zbar b{flex:1}
+.zbar button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:1.3rem;cursor:pointer}
+.zbar button:disabled{opacity:.35}
+.zbar span{min-width:3.2em;text-align:center;font-size:.9rem}
+.zview{flex:1;overflow:auto;display:flex;touch-action:pan-x pan-y pinch-zoom}
+.zview img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}

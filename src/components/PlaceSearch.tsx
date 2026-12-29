@@ -39,6 +39,23 @@ function useLift(open: boolean) {
   return box;
 }
 
+/**
+ * After a choice: clear the "pick from the list" rule first (the new value is not on the input yet), so leaving
+ * the box does not show that message, then leave it, which closes the keyboard.
+ */
+function settle(input: HTMLInputElement | null) {
+  if (!input) return;
+  input.setCustomValidity("");
+  input.closest("label")?.removeAttribute("data-err");
+  input.blur();
+}
+
+/** The ✕ inside a filled box. */
+function Clear({ label, onClear }: { label: string; onClear: () => void }) {
+  // the box keeps its focus (and the keyboard stays) when the ✕ is pressed
+  return <button type="button" className="pclear" aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={onClear}>✕</button>;
+}
+
 /** A type-to-search box. The chosen value (never half-typed text) is what a form receives under `name`. */
 function SearchBox({ label, value, onChange, name, required, disabled, find, add, placeholder }: Props) {
   const { tr } = useApp();
@@ -63,7 +80,9 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
   }, [text, value, tr]);
 
   // leaving the box after a choice closes the keyboard
-  const pick = (v: string) => { input.current?.closest("label")?.removeAttribute("data-err"); setText(v); onChange(v); setOpen(false); setFailed(false); input.current?.blur(); };
+  const pick = (v: string) => { settle(input.current); setText(v); onChange(v); setOpen(false); setFailed(false); };
+  // empty the box and put the cursor in it, ready for another search
+  const clear = () => { input.current?.closest("label")?.removeAttribute("data-err"); setText(""); onChange(""); setFailed(false); setOpen(true); input.current?.focus(); };
   const typed = text.replace(/\s+/g, " ").trim();
   const canAdd = !!add && typed.length >= 2 && !items.some((i) => soundKey(i.value) === soundKey(typed));
 
@@ -75,6 +94,7 @@ function SearchBox({ label, value, onChange, name, required, disabled, find, add
         <input ref={input} data-msg={tr.t("placePick")} type="text" autoComplete="off" role="combobox" aria-expanded={open} required={required} disabled={disabled} value={text} placeholder={placeholder ?? tr.t("placeType")}
           onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); if (value) onChange(""); }} />
         {loading && <i className="pwait" role="status" aria-label={tr.t("loading")} />}
+        {!loading && !disabled && text && <Clear label={tr.t("placeClear")} onClear={clear} />}
         </em>
       </label>
       {name && <input type="hidden" name={name} value={value} />}
@@ -175,12 +195,19 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
   }, [open, typed, pickup, picked]);
 
   const pick = (p: Found) => {
-    input.current?.closest("label")?.removeAttribute("data-err");
+    settle(input.current);
     onChange(head + label(p));
     onPlace?.(p);
     setOpen(false);
     setFailed(false);
-    input.current?.blur();
+  };
+  const clear = () => {
+    input.current?.closest("label")?.removeAttribute("data-err");
+    onChange("");
+    onPlace?.({ area: "", district: "" });
+    setFailed(false);
+    setOpen(true);
+    input.current?.focus();
   };
   const add = async (district: string) => {
     const r = await fetch("/api/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ district, name: typed }) }).catch(() => null);
@@ -197,6 +224,7 @@ export function LocationInput({ label: title, value, onChange, onPlace, area }: 
         <em className="pfield">
         <input ref={input} data-msg={tr.t("placePick")} required autoComplete="off" maxLength={200} value={value} placeholder={tr.t("placeType")} onFocus={() => setOpen(true)} onChange={(e) => { setOpen(true); onChange(e.target.value); }} />
         {loading && <i className="pwait" role="status" aria-label={tr.t("loading")} />}
+        {!loading && value && <Clear label={tr.t("placeClear")} onClear={clear} />}
         </em>
       </label>
       {searching && (items.length > 0 || (canAdd && addTo.length > 0)) && (

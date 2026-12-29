@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/components/AppProvider";
 import { Row } from "@/components/ui";
-import { kindKey } from "@/lib/render";
+import { kindKey, toKey } from "@/lib/render";
 import { ListEnd, ListSkeleton, usePaged } from "@/components/usePaged";
 
 interface Item {
@@ -15,6 +15,7 @@ interface Item {
   end_date: string | null;
   pickup: string;
   drop_location: string;
+  trip_type?: string;
   total: number;
 }
 
@@ -54,7 +55,7 @@ export default function Bookings() {
               value={tr.date(b.start_date) + (b.end_date && b.end_date !== b.start_date ? " - " + tr.date(b.end_date) : "") + ", " + tr.time(b.start_time.slice(0, 5))}
             />
             <Row label={t("pickup")} value={b.pickup} />
-            <Row label={t("drop")} value={b.drop_location} />
+            <Row label={t(toKey(b.trip_type))} value={b.drop_location} />
             <Row label={t("approx")} value={tr.money(b.total)} />
             <Link className="btn alt" href={`/booking/${b.ref}`}>{t("bkTitle")}</Link>
           </div>
@@ -70,7 +71,7 @@ export default function Bookings() {
               value={tr.date(b.date) + (b.endDate && b.endDate !== b.date ? " - " + tr.date(b.endDate) : "")}
             />
             <Row label={t("pickup")} value={b.from} />
-            <Row label={t("drop")} value={b.to} />
+            <Row label={t(toKey(b.trip))} value={b.to} />
             <Row label={t("approx")} value={tr.money(b.total)} />
             <Link className="btn alt" href={`/booking/${b.ref}?t=${b.token}`}>{t("bkTitle")}</Link>
           </div>

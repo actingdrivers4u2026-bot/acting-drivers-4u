@@ -27,6 +27,9 @@ export interface Trip {
 
 export const kindKey = (k: PackageKind) => (k === "Hill" ? "hill" : k === "Day" ? "out" : "local");
 
+/** A round trip comes back, so the other end is a destination; on a single trip it is where the customer is dropped. */
+export const toKey = (trip: string | undefined) => (trip === "Round" ? "destination" : "drop");
+
 /** [label, value] for one price line. */
 export function lineParts(tr: Translator, l: Line): [string, string] {
   return [
@@ -51,7 +54,7 @@ export function summaryRows(tr: Translator, r: Trip, q: Quote): [string, string]
   rows.push(
     [t("district"), r.district],
     [t("pickup"), r.from],
-    [t("drop"), r.to],
+    [t(toKey(r.trip)), r.to],
     [t("ttype"), t(r.trip === "Round" ? "round" : "single")],
     [t("drvPref"), t(r.pref === "Woman" ? "prefWoman" : "prefAny")],
     ...(r.preferredDriverId && r.preferredDriverName ? ([[t("reqDriver"), r.preferredDriverName]] as [string, string][]) : []),

@@ -240,6 +240,7 @@ export interface HistoryItem {
   end_date: string | null;
   pickup: string;
   drop_location: string;
+  trip_type: string;
   total: number;
 }
 
@@ -247,7 +248,7 @@ export async function listBookings(mobile: string, page = { offset: 0, limit: 50
   if (!dbEnabled()) return [];
   const res = await rest(
     `bookings?user_mobile=eq.${encodeURIComponent(mobile)}&order=created_at.desc,ref.desc&limit=${page.limit + 1}&offset=${page.offset}` +
-      `&select=ref,status,kind,start_date,start_time,end_date,pickup,drop_location,total`,
+      `&select=ref,status,kind,trip_type,start_date,start_time,end_date,pickup,drop_location,total`,
     { cache: "no-store" },
   );
   return (await res.json()) as HistoryItem[];
