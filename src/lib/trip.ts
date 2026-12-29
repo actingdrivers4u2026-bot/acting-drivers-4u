@@ -83,3 +83,8 @@ export const fmtDuration = (ms: number) => {
   const m = Math.floor(ms / 60000);
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 };
+
+/** Adds `canStartAt` to the trips that are still waiting to be started. */
+export function withStartTime<T extends { status: string; start_date: string; start_time: string }>(cfg: PricingConfig, rows: T[]): (T & { canStartAt?: string })[] {
+  return rows.map((r) => (r.status === "assigned" ? { ...r, canStartAt: new Date(earliestTripStartMs(cfg, r.start_date, r.start_time.slice(0, 5))).toISOString() } : r));
+}

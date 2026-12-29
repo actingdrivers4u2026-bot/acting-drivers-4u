@@ -1,5 +1,6 @@
 "use client";
 
+import { phoneDateTime } from "./DriverTripCard";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
@@ -125,7 +126,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
       });
       if (r.status === 409) {
         const d = await r.json().catch(() => ({}));
-        setMsg(d.error === "TOO_EARLY" ? t("tripTooEarly", { time: tr.time(new Date(d.canStartAt).toTimeString().slice(0, 5)) }) : t("tripStale"));
+        setMsg(d.error === "TOO_EARLY" ? t("tripTooEarly", { time: phoneDateTime(tr, d.canStartAt) }) : t("tripStale"));
       } else if (!r.ok) setMsg(t("tripErr"));
       else {
         setFinishing(false);
@@ -214,7 +215,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
 
       {st === "idle" && v.status === "assigned" && (
         <div className="card">
-          {early && <p className="hint">{t("tripTooEarly", { time: tr.time(new Date(v.canStartAt).toTimeString().slice(0, 5)) })}</p>}
+          {early && <p className="hint">{t("tripTooEarly", { time: phoneDateTime(tr, v.canStartAt) })}</p>}
           <label>
             <span>{t("vehNo")}</span>
             <input value={vehicle} onChange={(e) => setVehicle(e.target.value.toUpperCase())} placeholder="TN 09 AB 1234" maxLength={15} autoCapitalize="characters" autoComplete="off" />

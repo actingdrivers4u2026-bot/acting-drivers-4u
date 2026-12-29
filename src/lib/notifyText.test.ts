@@ -10,7 +10,7 @@ test("time format is the same on every server", () => {
 });
 
 test("every kind gives a title and body in English and Tamil", () => {
-  const kinds: NKind[] = ["booking_new", "driver_assigned", "driver_changed", "driver_removed", "booking_cancelled", "trip_started", "trip_finished", "trip_reminder", "driver_review", "driver_status", "commission_due"];
+  const kinds: NKind[] = ["booking_new", "driver_assigned", "driver_changed", "driver_removed", "booking_cancelled", "trip_started", "trip_finished", "trip_reminder", "driver_review", "driver_status", "commission_due", "commission_received"];
   for (const k of kinds) {
     for (const lang of ["en", "ta"] as const) {
       for (const who of ["customer", "admin"] as const) {

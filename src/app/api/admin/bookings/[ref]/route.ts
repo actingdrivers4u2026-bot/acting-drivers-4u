@@ -1,5 +1,6 @@
+import { todayLocal } from "@/lib/time";
 import { NextResponse } from "next/server";
-import { rankDrivers } from "@/lib/assign";
+import { licenceExpired, rankDrivers } from "@/lib/assign";
 import { requireAdmin } from "@/lib/admin";
 import { candidateDrivers, getBookingByRef, getDriverFull, getRatingFull, listEvents } from "@/lib/adminDb";
 import { inScope } from "@/lib/adminScope";
@@ -42,6 +43,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   const pid = (b as { preferred_driver_id?: number | null }).preferred_driver_id ?? null;
   const asked = pid ? drivers.find((d) => d.id === pid) : undefined;
   // Worked out once per driver, then sorted (see lib/assign). Only the best 100 go to the screen, so it stays quick with thousands of drivers.
+  const today = todayLocal(await getPricing());
   const rows = drivers.map((d) => {
     const cancels = d.cancels?.count ?? 0;
     const about = {
@@ -49,15 +51,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       trips: d.stats.done,
       cancelPct: d.stats.done + cancels ? Math.round((cancels * 100) / (d.stats.done + cancels)) : 0,
     };
-    return { ...d, fit: fitOf(d, near(d)), near: near(d), requested: d.id === pid, about };
+    const expired = licenceExpired((d as { licence_expiry?: string | null }).licence_expiry, today, b.end_date ?? b.start_date);
+    return { ...d, fit: fitOf(d, near(d)), near: near(d), requested: d.id === pid, about, licenceExpired: expired };
   });
   const best = rankDrivers(rows, (d) => ({ ...d, cancels: d.cancels?.count ?? 0, closeness: closeness(d.near) })).slice(0, 100);
   const requested = pid
     ? {
         id: pid,
         name: asked?.name ?? (await getDriverFull(pid))?.name ?? "Driver",
-        available: !!asked && !asked.conflict && !asked.dues.blocked && (b.driver_pref !== "Woman" || asked.is_woman),
-        why: !asked ? "not available to assign (not approved or not in your area)" : asked.conflict ? (asked.conflict.reason === "ongoing" ? `on a trip now (${asked.conflict.ref})` : `has booking ${asked.conflict.ref} at that time`) : asked.dues.blocked ? `has unpaid commission of ₹${asked.dues.due}` : b.driver_pref === "Woman" && !asked.is_woman ? "customer wants a woman driver" : "",
+        available: !!asked && !asked.conflict && !asked.dues.blocked && !licenceExpired((asked as { licence_expiry?: string | null }).licence_expiry, today, b.end_date ?? b.start_date) && (b.driver_pref !== "Woman" || asked.is_woman),
+        why: !asked ? "not available to assign (not approved or not in your area)" : licenceExpired((asked as { licence_expiry?: string | null }).licence_expiry, today, b.end_date ?? b.start_date) ? "licence expired" : asked.conflict ? (asked.conflict.reason === "ongoing" ? `on a trip now (${asked.conflict.ref})` : `has booking ${asked.conflict.ref} at that time`) : asked.dues.blocked ? `has unpaid commission of ₹${asked.dues.due}` : b.driver_pref === "Woman" && !asked.is_woman ? "customer wants a woman driver" : "",
       }
     : null;
   return NextResponse.json(

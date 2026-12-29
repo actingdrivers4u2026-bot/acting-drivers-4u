@@ -5,12 +5,14 @@ import { inScope } from "@/lib/adminScope";
 import { getPricing } from "@/lib/config";
 import { duesFor } from "@/lib/commissionDb";
 import { customerLang, driverLang, nBooking, notify, type Job } from "@/lib/notify";
+import { licenceExpired } from "@/lib/assign";
+import { todayLocal } from "@/lib/time";
 
 export async function POST(req: Request, ctx: { params: Promise<{ ref: string }> }) {
   const a = await requireAdmin(req);
   if ("res" in a) return a.res;
   const { ref } = await ctx.params;
-  const body = (await req.json().catch(() => ({}))) as { driverId?: unknown; remove?: unknown; override?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { driverId?: unknown; remove?: unknown; override?: unknown; manOk?: unknown };
   const driverId = typeof body.driverId === "number" && Number.isInteger(body.driverId) ? body.driverId : 0;
   const b = /^AD[A-Z0-9]{6}$/.test(ref) ? await getBookingByRef(ref) : null;
   if (!b || !inScope(a, b.district)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
@@ -24,9 +26,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string }>
   if (!d || !inScope(a, d.district)) return NextResponse.json({ error: "DRIVER_NOT_FOUND" }, { status: 404 });
   if (d.status !== "approved") return NextResponse.json({ error: "DRIVER_NOT_APPROVED" }, { status: 409 });
   if (b.status !== "new" && b.status !== "assigned") return NextResponse.json({ error: "NOT_ASSIGNABLE" }, { status: 409 });
-  // The customer asked for a woman driver, so only a woman driver can be given.
-  if (b.driver_pref === "Woman" && !d.is_woman) return NextResponse.json({ error: "WOMAN_DRIVER_REQUIRED" }, { status: 409 });
-  const busy = await conflictFor(await getPricing(), driverId, { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours });
+  const cfg = await getPricing();
+  if (licenceExpired((d as { licence_expiry?: string | null }).licence_expiry, todayLocal(cfg), b.end_date ?? b.start_date)) {
+    return NextResponse.json({ error: "LICENCE_EXPIRED" }, { status: 409 });
+  }
+  // The customer asked for a woman driver. A man is given only when the admin confirms that no woman is free.
+  const manForWoman = b.driver_pref === "Woman" && !d.is_woman;
+  if (manForWoman && body.manOk !== true) return NextResponse.json({ error: "WOMAN_DRIVER_REQUIRED" }, { status: 409 });
+  const busy = await conflictFor(cfg, driverId, { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours });
   if (busy) return NextResponse.json({ error: "DRIVER_BUSY", ref: busy.ref, reason: busy.reason }, { status: 409 });
   // Unpaid commission stops new trips, unless the admin decides there is no other way.
   const dues = (await duesFor([driverId])).get(driverId);
@@ -46,6 +53,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string }>
     if (b.drivers) jobs.push({ mobile: b.drivers.mobile, kind: "driver_removed", lang: driverLang(b.drivers.languages), input: { booking: nb }, url: "/driver", ref });
     notify(jobs);
   }
-  await logAdminAction(a.mobile, "assign", ref, { driverId, driver: d.name, previous: b.driver_id, ...(overridden ? { commissionDue: dues.due } : {}) });
+  await logAdminAction(a.mobile, "assign", ref, { driverId, driver: d.name, previous: b.driver_id, ...(overridden ? { commissionDue: dues.due } : {}), ...(manForWoman ? { manForWomanRequest: true } : {}) });
   return NextResponse.json({ ok: true, driver: { name: d.name, mobile: d.mobile } });
 }

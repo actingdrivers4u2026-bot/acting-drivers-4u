@@ -1,5 +1,6 @@
 "use client";
 
+import DriverCommission from "./DriverCommission";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Summary } from "@/lib/rating";
@@ -14,7 +15,6 @@ interface Data {
   driver: { name: string };
   trips: DriverTripSummary[];
   tripsCompleted: number;
-  commission: { due: number; trips: number; blocked: boolean; maxTrips: number; freeLeft: number };
   summary: Summary;
   stats: ReturnType<typeof driverStats>;
   comments: { text: string; overall: number; at: string }[];
@@ -99,19 +99,6 @@ export default function DriverDashboard() {
     : [];
   return (
     <div className="wrap">
-      {(d.commission.due > 0 || d.commission.freeLeft > 0) && (
-        <div className="card">
-          <h2>{t("cmTitle")}</h2>
-          {d.commission.freeLeft > 0 && <p className="hint">{t("cmFree", { x: d.commission.freeLeft })}</p>}
-          {d.commission.due > 0 && (
-            <>
-              <p className="big">{tr.money(d.commission.due)}</p>
-              <p className={d.commission.blocked ? "hint err" : "hint"}>{t(d.commission.blocked ? "cmBlocked" : "cmDue", { x: d.commission.trips, max: d.commission.maxTrips })}</p>
-              <a className="btn alt" href={`tel:+${cfg.business.phone}`}>{t("callUs")}</a>
-            </>
-          )}
-        </div>
-      )}
       <div className="card">
         <div className="headrow">
           <h2>{t("stMonth")}</h2>
@@ -130,6 +117,8 @@ export default function DriverDashboard() {
         <Row label={t("stAll")} value={`${t("stTripsN", { n: d.stats.all.trips })} · ${t("stHoursN", { n: d.stats.all.hours })} · ${tr.money(d.stats.all.billed)}`} />
         {d.stats.unpaid > 0 && <p className="hint err">{t("stUnpaid", { n: d.stats.unpaid })}</p>}
       </div>
+
+      <DriverCommission />
 
       <div className="card">
         <h2>{t("drvRatings")}</h2>

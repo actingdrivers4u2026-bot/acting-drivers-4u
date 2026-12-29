@@ -268,6 +268,11 @@ create table if not exists commission_payments (
   created_at timestamptz not null default now()
 );
 create index if not exists commission_payments_driver_idx on commission_payments (driver_id);
+-- money waived by the admin while taking a payment; it clears dues like money does
+alter table commission_payments add column if not exists discount numeric not null default 0;
+alter table commission_payments drop constraint if exists commission_payments_amount_check;
+alter table commission_payments drop constraint if exists commission_payments_value_check;
+alter table commission_payments add constraint commission_payments_value_check check (amount >= 0 and discount >= 0 and amount + discount > 0);
 alter table commission_payments enable row level security;
 grant all on commission_payments to service_role;
 

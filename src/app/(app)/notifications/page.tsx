@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { ListEnd, ListSkeleton, usePaged } from "@/components/usePaged";
 
@@ -27,15 +27,17 @@ export default function Notifications() {
   const router = useRouter();
   const list = usePaged<Item>(user ? "/api/notifications" : null, user?.mobile ?? "");
   const items = list.items;
-  const unseen = !!items?.some((i) => !i.read_at);
-
-  // Everything counts as seen once the list is open. The dots stay for this visit.
-  useEffect(() => {
-    if (!unseen) return;
-    fetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-      .then(() => window.dispatchEvent(new Event("notif-refresh")))
-      .catch(() => undefined);
-  }, [unseen]);
+  // a notification is read when it is tapped, not just because the list was opened
+  const [opened, setOpened] = useState<Set<number>>(new Set());
+  const open = (n: Item) => {
+    if (!n.read_at && !opened.has(n.id)) {
+      setOpened((s) => new Set(s).add(n.id));
+      fetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: n.id }) })
+        .then(() => window.dispatchEvent(new Event("notif-refresh")))
+        .catch(() => undefined);
+    }
+    if (n.url) router.push(n.url);
+  };
 
   if (user === null)
     return (
@@ -53,7 +55,7 @@ export default function Notifications() {
       {!items && !list.error && <ListSkeleton />}
       {items && items.length === 0 && <p className="hint">{tr.t("notifEmpty")}</p>}
       {items?.map((n) => (
-        <button key={n.id} type="button" className={n.read_at ? "notif" : "notif new"} onClick={() => n.url && router.push(n.url)}>
+        <button key={n.id} type="button" className={n.read_at || opened.has(n.id) ? "notif" : "notif new"} onClick={() => open(n)}>
           <i>{ICON[n.kind] ?? "🔔"}</i>
           <span>
             <b>{n.title}</b>

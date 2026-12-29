@@ -4,7 +4,7 @@
 export type NLang = "en" | "ta";
 export type NKind =
   | "booking_new" | "driver_assigned" | "driver_changed" | "driver_removed" | "booking_cancelled"
-  | "trip_started" | "trip_finished" | "trip_reminder" | "driver_review" | "driver_status" | "commission_due";
+  | "trip_started" | "trip_finished" | "trip_reminder" | "driver_review" | "driver_status" | "commission_due" | "commission_received";
 
 export interface NBooking {
   ref: string;
@@ -34,6 +34,9 @@ export interface NInput {
   driverName?: string;
   customerName?: string;
   amount?: number;
+  discount?: number;
+  /** commission still to be paid after this payment */
+  balance?: number;
   reason?: string;
   status?: string;
   who?: "customer" | "admin";
@@ -102,6 +105,12 @@ export function notifyText(kind: NKind, lang: NLang, i: NInput): NText {
       return ta
         ? { title: "கமிஷன் செலுத்துங்கள்", body: `₹${i.amount ?? 0} கமிஷன் பாக்கி உள்ளது. செலுத்தும் வரை புதிய பயணம் கிடைக்காது.` }
         : { title: "Please pay your commission", body: `₹${i.amount ?? 0} commission is due. You will not get new trips until it is paid.` };
+    case "commission_received": {
+      const left = i.balance ?? 0;
+      return ta
+        ? { title: "கமிஷன் பெறப்பட்டது ✅", body: `₹${i.amount ?? 0} பெற்றுக்கொண்டோம். ${i.discount ? `₹${i.discount} தள்ளுபடி. ` : ""}${left > 0 ? `இன்னும் ₹${left} பாக்கி உள்ளது.` : "பாக்கி எதுவும் இல்லை. நன்றி!"}` }
+        : { title: "Commission received ✅", body: `We received ₹${i.amount ?? 0}. ${i.discount ? `Discount ₹${i.discount}. ` : ""}${left > 0 ? `₹${left} is still to be paid.` : "Nothing more is due. Thank you!"}` };
+    }
     case "driver_status": {
       const r = i.reason ? ` ${i.reason}` : "";
       const m: Record<string, [string, string, string, string]> = {

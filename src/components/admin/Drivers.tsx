@@ -40,7 +40,7 @@ function List({ who }: { who: string }) {
           <Row label={d.name} value={d.mobile} />
           <Row label={[d.district, d.city].filter(Boolean).join(", ") || "No district"} value={d.experience_years != null ? `${d.experience_years} yrs` : "-"} />
           <p className="hint">{d.is_woman ? "Woman driver · " : ""}{d.hill_experienced ? "Hill experience" : ""}</p>
-          {d.dues && <p className={d.dues.blocked ? "hint err" : "hint"}>₹{d.dues.due} due ({d.dues.trips} trips){d.dues.blocked ? ". Limit reached." : ""}</p>}
+          {d.dues && <p className={d.dues.blocked ? "hint err" : "hint"}>₹{d.dues.due} due ({d.dues.trips} trips){d.dues.blocked && <><br />Limit reached.</>}</p>}
           {d.cancels && (
             <>
               <p className="hint err">

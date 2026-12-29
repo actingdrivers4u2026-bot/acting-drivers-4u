@@ -8,36 +8,75 @@ import { PageLoader } from "@/components/Loader";
 import DocPhoto from "./DocPhoto";
 
 type Dr = Record<string, any>;
-interface Commission { due: number; trips: number; blocked: boolean; canReceive: boolean; payments: { amount: number; note: string | null; created_at: string }[] }
+interface Commission { due: number; trips: number; blocked: boolean; canReceive: boolean; payments: { amount: number; discount?: number; note: string | null; created_at: string }[] }
 
 function CommissionCard({ id, c, done }: { id: string; c: Commission; done: () => void }) {
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const [amount, setAmount] = useState<string | null>(null); // null = everything that is pending
+  const [disc, setDisc] = useState("");
+  const [method, setMethod] = useState<"Cash" | "GPay">("Cash");
+  const [reference, setReference] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const receive = async (n: number) => {
-    if (!confirm(`Record ₹${n} received from this driver?`)) return;
+  const [ask, setAsk] = useState(false); // waiting for the admin's yes
+  const off = Number(disc) || 0;
+  const got = amount === null ? Math.max(0, c.due - off) : Number(amount) || 0;
+  const after = c.due - got - off;
+  const valid = got + off > 0 && after >= 0;
+  const note = method === "GPay" && reference.trim() ? `GPay ${reference.trim()}` : method;
+  const receive = async () => {
+    setAsk(false);
     setBusy(true);
-    const r = await call<{ error?: string }>(`/api/admin/drivers/${id}/commission`, { amount: n, note });
-    setMsg(r.ok ? "Saved." : "Not saved: " + (r.data.error ?? r.status));
-    if (r.ok) { setAmount(""); setNote(""); done(); }
+    const r = await call<{ error?: string }>(`/api/admin/drivers/${id}/commission`, { amount: got, discount: off, note });
+    setMsg(
+      r.ok ? "✅ Payment saved."
+        : r.data.error === "DISCOUNT_NEEDS_SQL" ? "Not saved. Discount needs a one-time database update (SQL). Clear the discount and record again, or run the SQL first."
+        : "Not saved: " + (r.data.error ?? r.status),
+    );
+    if (r.ok) { setAmount(null); setDisc(""); setReference(""); done(); }
     setBusy(false);
   };
+  const digits = (v: string) => v.replace(/\D/g, "");
   return (
-    <div className="card">
-      <h2>Commission</h2>
-      <Row label="Due" value={`₹${c.due} (${c.trips} trips)`} />
+    <div className="card cmform">
+      <h2>Commission pending</h2>
+      <p className="big">₹{c.due}</p>
       {c.blocked && <p className="hint err">Limit reached. New trips are not given to this driver.</p>}
       {c.canReceive && c.due > 0 && (
         <>
-          <button className="btn" type="button" disabled={busy} onClick={() => receive(c.due)}>Received all ₹{c.due} (reset)</button>
-          <label><span>Or a part of it (₹)</span><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></label>
-          <label><span>Note (UPI reference, cash...)</span><input value={note} maxLength={100} onChange={(e) => setNote(e.target.value)} /></label>
-          <button className="btn alt" type="button" disabled={busy || !Number(amount) || Number(amount) > c.due} onClick={() => receive(Number(amount))}>Record part payment</button>
+          <h2 className="sect">Receive payment</h2>
+          <div className="chips">
+            {(["Cash", "GPay"] as const).map((m) => <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}>{m}</button>)}
+          </div>
+          <label><span>Amount received (₹)</span><input inputMode="numeric" value={amount ?? String(got)} onChange={(e) => setAmount(digits(e.target.value))} /></label>
+          <label><span>Discount, optional (₹)</span><input inputMode="numeric" value={disc} onChange={(e) => setDisc(digits(e.target.value))} /></label>
+          {method === "GPay" && <label><span>GPay reference, optional</span><input value={reference} maxLength={60} onChange={(e) => setReference(e.target.value)} /></label>}
+          {after < 0 ? <p className="hint err">This is more than the pending ₹{c.due}.</p> : <Row label="Pending after this" value={`₹${after}`} />}
+          <button className="btn" type="button" disabled={busy || !valid} onClick={() => setAsk(true)}>Record ₹{got} payment</button>
         </>
       )}
-      {c.payments.map((p, i) => <p key={i} className="hint" style={{ margin: "6px 0" }}>{when(p.created_at)}: ₹{p.amount} received{p.note ? ` · ${p.note}` : ""}</p>)}
-      {msg && <p className="hint">{msg}</p>}
+      {msg && <p className={msg.startsWith("✅") ? "hint ok" : "hint err"} role="status">{msg}</p>}
+      {c.payments.length > 0 && <h2 className="sect">Last payments</h2>}
+      {c.payments.slice(0, 5).map((p, i) => (
+        <Row key={i} label={`${when(p.created_at)}${p.note ? ` · ${p.note}` : ""}`} value={`₹${p.amount}${p.discount ? ` + ₹${p.discount} off` : ""}`} />
+      ))}
+      {ask && (
+        <div className="busy done" role="alertdialog" aria-modal="true" aria-label="Confirm payment" onKeyDown={(e) => e.key === "Escape" && setAsk(false)}>
+          <div>
+            <span className="okmark warn" aria-hidden="true">₹</span>
+            <b>{after > 0 ? "Record part payment?" : "Record full payment?"}</b>
+            <div style={{ textAlign: "left", width: "100%" }}>
+              <Row label="Pending now" value={`₹${c.due}`} />
+              <Row label={`Received (${method})`} value={`₹${got}`} />
+              {off > 0 && <Row label="Discount" value={`₹${off}`} />}
+              <Row label="Pending after this" value={`₹${after}`} />
+              {reference.trim() && method === "GPay" && <Row label="Reference" value={reference.trim()} />}
+            </div>
+            <p className="hint">Check the money has reached you. The driver is told, and this cannot be undone here.</p>
+            <button className="btn" type="button" onClick={receive}>Yes, record ₹{got}</button>
+            <button className="btn alt" type="button" autoFocus onClick={() => setAsk(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

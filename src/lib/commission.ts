@@ -53,3 +53,16 @@ export function duesOf(rules: CommissionRules, charges: number[], paid: number):
 }
 
 export const NO_DUES: Dues = { due: 0, trips: 0, blocked: false };
+
+export interface Charge { ref: string; date: string; total: number; commission: number }
+export type LedgerTrip = Charge & { paid: number; remaining: number };
+
+/** Each trip's commission with how much of it is paid. `charges` oldest first; money covers the oldest trip first. */
+export function ledger(charges: Charge[], paid: number): LedgerTrip[] {
+  let left = paid;
+  return charges.map((c) => {
+    const p = Math.min(left, c.commission);
+    left -= p;
+    return { ...c, paid: Math.round(p), remaining: Math.round(c.commission - p) };
+  });
+}

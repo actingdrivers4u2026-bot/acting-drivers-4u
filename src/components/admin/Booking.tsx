@@ -17,7 +17,7 @@ interface Driver {
   cancels: { count: number; asked: number } | null;
   about: { rating: number | null; trips: number; cancelPct: number };
   dues: { due: number; trips: number; blocked: boolean };
-  near: { level: "distance" | "pincode" | "city" | "district" | "other"; km: number | null }; fit: { district: boolean; woman: boolean; hill: boolean; gear: boolean };
+  licenceExpired?: boolean; licence_expiry?: string | null; near: { level: "distance" | "pincode" | "city" | "district" | "other"; km: number | null }; fit: { district: boolean; woman: boolean; hill: boolean; gear: boolean };
 }
 interface Detail {
   requested: { id: number; name: string; available: boolean; why: string } | null;
@@ -42,6 +42,8 @@ function View({ refId }: { refId: string }) {
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // a choice that needs a yes first: a man for a woman-driver request, or a driver past the commission limit
+  const [ask, setAsk] = useState<{ id: number; name: string; due: number; man: boolean } | null>(null);
   const [justAssigned, setJustAssigned] = useState(false);
   const [waLang, setWaLang] = useState<WaLang>("en");
   const [otherNo, setOtherNo] = useState("");
@@ -57,9 +59,9 @@ function View({ refId }: { refId: string }) {
   if (!d) return <PageLoader />;
   const b = d.booking;
 
-  const assign = async (driverId: number, override = false) => {
+  const assign = async (driverId: number, override = false, manOk = false) => {
     setMsg("");
-    const r = await call<{ error?: string; driver?: { name: string; mobile: string } }>(`/api/admin/bookings/${refId}/assign`, { driverId, override });
+    const r = await call<{ error?: string; driver?: { name: string; mobile: string } }>(`/api/admin/bookings/${refId}/assign`, { driverId, override, manOk });
     if (r.ok && r.data.driver) setJustAssigned(true);
     else setMsg("Could not assign: " + (r.data.error ?? r.status));
     load();
@@ -84,6 +86,7 @@ function View({ refId }: { refId: string }) {
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
   const cc = cfg.business.countryCode;
   const open = b.status === "new" || b.status === "assigned";
+  const womanFree = d.drivers.some((x) => x.fit.woman && !x.conflict && !x.licenceExpired && !x.dues.blocked);
   // Empty = WhatsApp asks who to send to. A half typed number must not open anything.
   const otherOk = otherNo === "" || /^[6-9]\d{9}$/.test(otherNo);
 
@@ -126,6 +129,19 @@ function View({ refId }: { refId: string }) {
             <p className="hint">{b.ref} goes back to New, and the driver is told. Call the customer if a new driver will take time.</p>
             <button className="btn danger" type="button" onClick={removeDriver}>Yes, remove</button>
             <button className="btn alt" type="button" autoFocus onClick={() => setRemoving(false)}>Keep driver</button>
+          </div>
+        </div>
+      )}
+
+      {ask && (
+        <div className="busy done" role="alertdialog" aria-modal="true" aria-label="Confirm assigning" onKeyDown={(e) => e.key === "Escape" && setAsk(null)}>
+          <div>
+            <span className="okmark warn" aria-hidden="true">!</span>
+            <b>{ask.man ? "Assign a man driver?" : "Commission limit reached"}</b>
+            {ask.man && <p className="hint">The customer asked for a woman driver and none is free. Call the customer first, and assign {ask.name} only if they agree.</p>}
+            {ask.due > 0 && <p className="hint">{ask.name} has not paid ₹{ask.due} commission.<br />The limit is reached.<br />Assign the trip anyway?</p>}
+            <button className="btn" type="button" onClick={() => { const c = ask; setAsk(null); void assign(c.id, !!c.due, c.man); }}>{ask.man ? "Customer agreed, assign" : "Yes, assign"}</button>
+            <button className="btn alt" type="button" autoFocus onClick={() => setAsk(null)}>Cancel</button>
           </div>
         </div>
       )}
@@ -192,7 +208,7 @@ function View({ refId }: { refId: string }) {
               </p>
               {x.dues.due > 0 && (
                 <p className={x.dues.blocked ? "hint err" : "hint"} style={{ margin: "0 0 6px" }}>
-                  Commission due ₹{x.dues.due} ({x.dues.trips} trip{x.dues.trips === 1 ? "" : "s"}){x.dues.blocked ? ". Limit reached." : ""}
+                  Commission due ₹{x.dues.due} ({x.dues.trips} trip{x.dues.trips === 1 ? "" : "s"}){x.dues.blocked && <><br />Limit reached.</>}
                 </p>
               )}
               {x.requested && <span className="badge">⭐ Asked by customer</span>}
@@ -209,14 +225,19 @@ function View({ refId }: { refId: string }) {
               )}
               {x.conflict && (
                 <p className="hint err" style={{ margin: "4px 0" }}>
-                  {x.conflict.reason === "ongoing" ? `On a trip now (${x.conflict.ref}). Cannot be assigned.` : `Already has booking ${x.conflict.ref} at that time. Cannot be assigned.`}
+                  {x.conflict.reason === "ongoing" ? `On a trip now (${x.conflict.ref}).` : `Already has booking ${x.conflict.ref} at that time.`}<br />Cannot be assigned.
                 </p>
               )}
-              {!x.fit.woman && <p className="hint err" style={{ margin: "4px 0" }}>Customer asked for a woman driver. Cannot be assigned.</p>}
-              <button className="btn alt" type="button" disabled={x.id === b.driver?.id || !!x.conflict || !x.fit.woman || x.dues.blocked} onClick={() => assign(x.id)}>Assign {x.name}</button>
-              {x.dues.blocked && !x.conflict && x.fit.woman && x.id !== b.driver?.id && (
-                <button type="button" className="lnk" onClick={() => confirm(`${x.name} has not paid ₹${x.dues.due} commission. Assign anyway, because no other driver is available?`) && assign(x.id, true)}>No other driver? Assign anyway</button>
-              )}
+              {x.licenceExpired && <p className="hint err" style={{ margin: "4px 0" }}>Driving licence expired{x.licence_expiry ? ` (valid until ${x.licence_expiry})` : ""}.<br />Cannot be assigned.</p>}
+              {!x.fit.woman && <p className="hint err" style={{ margin: "4px 0" }}>Customer asked for a woman driver.<br />{womanFree ? "A woman driver is free." : "No woman driver is free."}</p>}
+              <button
+                className="btn alt" type="button"
+                // a man can be picked for a woman-driver request only when no woman is free
+                disabled={x.id === b.driver?.id || !!x.conflict || !!x.licenceExpired || (!x.fit.woman && womanFree)}
+                onClick={() => (x.fit.woman && !x.dues.blocked ? void assign(x.id) : setAsk({ id: x.id, name: x.name, due: x.dues.blocked ? x.dues.due : 0, man: !x.fit.woman }))}
+              >
+                Assign {x.name}
+              </button>
             </div>
           ))}
         </div>

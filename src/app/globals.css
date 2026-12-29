@@ -339,3 +339,12 @@ body.searching .act,body.searching .tabs{display:none}
 .zbar span{min-width:3.2em;text-align:center;font-size:.9rem}
 .zview{flex:1;overflow:auto;display:flex;touch-action:pan-x pan-y pinch-zoom}
 .zview img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+/* the commission account: one box per trip */
+h2.sect{margin:22px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.ctrip{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.ctrip header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ctrip header .badge{margin:0;white-space:nowrap}
+.ctrip .row{padding:5px 0;border:0;font-size:.9rem}
+.ctrip .row.left{border-top:1px dashed var(--line);margin-top:4px;padding-top:8px;font-size:1rem}
+.badge.part{background:#fff1cc;color:#6b4e00}
+.cmform label{display:block;margin-top:14px}.cmform .btn{margin-top:14px}

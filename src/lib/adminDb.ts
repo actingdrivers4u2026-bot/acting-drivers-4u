@@ -96,7 +96,7 @@ export interface DriverListItem {
   experience_years: number | null;
   created_at: string;
 }
-const DRIVER_COLS = "id,name,mobile,district,city,status,is_woman,hill_experienced,gears,experience_years,created_at";
+const DRIVER_COLS = "id,name,mobile,district,city,status,is_woman,hill_experienced,gears,experience_years,created_at,licence_expiry";
 /** Extra columns used only to find the nearest driver. */
 const NEAR_COLS = ",pincode,base_lat,base_lng";
 

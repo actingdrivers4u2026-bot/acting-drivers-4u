@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppProvider";
-import DriverTripCard, { type DriverTripSummary } from "@/components/DriverTripCard";
+import DriverTripCard, { type DriverTripSummary, type TripFee } from "@/components/DriverTripCard";
 import { ListEnd, ListSkeleton, usePaged } from "@/components/usePaged";
 
 const TABS = [["active", "trActive"], ["completed", "statusCompleted"], ["cancelled", "statusCancelled"]] as const;
@@ -13,6 +13,19 @@ export default function DriverTrips() {
   const { tr, user } = useApp();
   const { t } = tr;
   const [group, setGroup] = useState<(typeof TABS)[number][0]>("active");
+  // the dashboard links here with ?view=completed
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("view") === "completed") setGroup("completed");
+  }, []);
+  // commission of each finished trip, asked for only when the Completed tab is opened
+  const [fees, setFees] = useState<Record<string, TripFee>>({});
+  useEffect(() => {
+    if (!user || group !== "completed") return;
+    fetch("/api/driver/commission", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setFees(Object.fromEntries((d.ledger as (TripFee & { ref: string })[]).map((x) => [x.ref, x]))))
+      .catch(() => undefined);
+  }, [user, group]);
   const list = usePaged<DriverTripSummary>(user ? `/api/driver/history?group=${group}` : null, user?.mobile ?? "");
   const [seen, setSeen] = useState<Record<string, number>>({});
   const counts = list.data.counts as Record<string, number> | undefined;
@@ -32,7 +45,7 @@ export default function DriverTrips() {
       {list.error && <p className="hint err">{t("tripErr")}</p>}
       {!list.items && !list.error && <ListSkeleton />}
       {list.items?.length === 0 && <p className="hint">{t("trNone")}</p>}
-      {list.items?.map((b) => <DriverTripCard key={b.ref} b={b} />)}
+      {list.items?.map((b) => <DriverTripCard key={b.ref} b={b} fee={fees[b.ref]} />)}
       <ListEnd list={list} />
     </div>
   );
