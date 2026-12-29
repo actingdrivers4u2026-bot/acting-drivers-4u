@@ -11,6 +11,7 @@ import { DriverQrCard } from "@/components/DriverQr";
 import DriverPhoto from "@/components/DriverPhoto";
 import { waUrl } from "@/lib/render";
 import { BusyOverlay } from "@/components/Loader";
+import { TOUR_KEY } from "@/components/Tour";
 
 export default function Profile() {
   const { cfg, tr, lang, langs, langNames, setLang, user, logout, refreshUser } = useApp();
@@ -107,6 +108,9 @@ export default function Profile() {
       </Link>
       {user && !user.driverStatus && !user.isAdmin && (
         <button className="btn alt" type="button" onClick={registerAsDriver}>{t("drvBecome")}</button>
+      )}
+      {user && !user.isAdmin && !user.isDriver && !user.driverStatus && (
+        <button className="btn alt" type="button" onClick={() => { try { localStorage.removeItem(TOUR_KEY); } catch { /* ignore */ } router.push("/"); }}>{t("tourAgain")}</button>
       )}
       {user && <button className="btn alt" type="button" onClick={logout}>{t("logout")}</button>}
     </div>

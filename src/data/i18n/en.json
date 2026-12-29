@@ -485,5 +485,21 @@
   "returnTime": "Approx. return time",
   "returnAfter": "The return time must be after the start time.",
   "returnOptional": "Return time is optional. Without it, each date is counted as a full day.",
-  "estNote": "This is only an estimate. Collect the final bill shown after you finish the trip."
+  "estNote": "This is only an estimate. Collect the final bill shown after you finish the trip.",
+  "tourT1": "Welcome 👋",
+  "tourB1": "We send a driver to drive your own car. Here is a quick look around.",
+  "tourT2": "Book a driver",
+  "tourB2": "Start here. Pick the date and time, pickup and drop, and your car.",
+  "tourT3": "Choose your trip",
+  "tourB3": "Local hours, multi-day, hill station or a woman driver. Tap the one you need.",
+  "tourT4": "My bookings",
+  "tourB4": "See your booking status, your driver's details and past trips.",
+  "tourT5": "Prices",
+  "tourB5": "Rates for every package, and a calculator to check a price.",
+  "tourT6": "Your profile",
+  "tourB6": "Keep your name up to date and see this tour again.",
+  "tourSkip": "Skip",
+  "tourNext": "Next",
+  "tourDone": "Got it",
+  "tourAgain": "Show the app tour"
 }
