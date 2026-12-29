@@ -21,6 +21,9 @@ export interface PricingConfig {
     /** Support email and the version of the uploaded logo. Both are set from the admin Business tab. */
     email?: string;
     logoV?: number;
+    /** Where the phone app can be downloaded. Shown with a QR code on the website. */
+    androidUrl?: string;
+    iosUrl?: string;
   };
   currency: string;
   hourly: { minHours: number };

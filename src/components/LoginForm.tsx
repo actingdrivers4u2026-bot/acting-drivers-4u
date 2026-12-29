@@ -7,6 +7,7 @@ import Brand from "./Brand";
 import { BusyOverlay } from "./Loader";
 import LoginExtras from "./LoginExtras";
 import { useFieldErrors } from "./fields";
+import { isNativeApp } from "@/lib/native";
 
 /**
  * After login everyone lands on their own dashboard (admin, driver, or home for customers). The exceptions are
@@ -16,13 +17,14 @@ const KEEP = /^\/(review|book|booking\/|driver\/trip\/|admin\/)/;
 const homeFor = (u: { isAdmin?: boolean; isDriver?: boolean; driverStatus?: string | null }, next: string) => {
   if (u.isAdmin) return next.startsWith("/admin/") ? next : "/admin";
   const driver = !!(u.isDriver || u.driverStatus);
-  const home = driver ? "/driver" : "/";
+  // in a browser "/" is the page about the app, so a customer goes straight to booking
+  const home = driver ? "/driver" : isNativeApp() ? "/" : "/home";
   if (!KEEP.test(next) || next.startsWith("/admin/")) return home;
   // Drivers do not book, and only drivers have trips.
   return next.startsWith("/driver/") === driver || next.startsWith("/booking/") ? next : home;
 };
 
-export default function LoginForm({ next }: { next: string }) {
+export default function LoginForm({ next, asDriver = false }: { next: string; asDriver?: boolean }) {
   const { tr, user, refreshUser } = useApp();
   const { t } = tr;
   const router = useRouter();
@@ -34,11 +36,14 @@ export default function LoginForm({ next }: { next: string }) {
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [name, setName] = useState("");
-  const [role, setRole] = useState<"customer" | "driver">("customer");
+  const [role, setRole] = useState<"customer" | "driver">(asDriver ? "driver" : "customer");
 
   useEffect(() => {
-    if (user?.name) router.replace(homeFor(user, next));
-  }, [user, next, router]);
+    if (!user?.name) return;
+    // came to register as a driver, but this number is already a customer: Profile has "Become a driver"
+    const customer = !user.isAdmin && !user.isDriver && !user.driverStatus;
+    router.replace(asDriver && customer ? "/profile" : homeFor(user, next));
+  }, [user, next, asDriver, router]);
 
   const post = async (url: string, body: object) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

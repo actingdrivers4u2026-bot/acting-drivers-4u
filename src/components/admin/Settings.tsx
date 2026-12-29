@@ -332,14 +332,16 @@ function toLogoDataUrl(file: File): Promise<string> {
 function Business() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [androidUrl, setAndroidUrl] = useState("");
+  const [iosUrl, setIosUrl] = useState("");
   const [logoV, setLogoV] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
   const [msg, setMsg] = useState("");
   useEffect(() => {
-    call<{ phone: string; email: string; logoV: number | null }>("/api/admin/business").then((r) => {
+    call<{ phone: string; email: string; logoV: number | null; androidUrl: string; iosUrl: string }>("/api/admin/business").then((r) => {
       if (!r.ok) return;
-      setPhone(r.data.phone); setEmail(r.data.email); setLogoV(r.data.logoV);
+      setPhone(r.data.phone); setEmail(r.data.email); setLogoV(r.data.logoV); setAndroidUrl(r.data.androidUrl); setIosUrl(r.data.iosUrl);
     });
   }, []);
   const pick = async (f: File | undefined) => {
@@ -347,7 +349,7 @@ function Business() {
     try { setPicked(await toLogoDataUrl(f)); setRemoveLogo(false); setMsg(""); } catch { setMsg("That file is not a picture."); }
   };
   const save = async () => {
-    const body: Record<string, unknown> = { phone, email };
+    const body: Record<string, unknown> = { phone, email, androidUrl, iosUrl };
     if (picked) body.logo = picked; else if (removeLogo) body.logo = null;
     const r = await call<{ error?: string; logoV?: number | null }>("/api/admin/business", body);
     if (!r.ok) { setMsg("Not saved: " + (r.data.error ?? r.status)); return; }
@@ -367,6 +369,10 @@ function Business() {
         <span>Support email (optional)</span>
         <input type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="support@example.com" />
       </label>
+      <h2 style={{ marginTop: 14 }}>App download links</h2>
+      <p className="hint">Shown with a QR code on the website. Leave empty to show "Coming soon". Must start with https://</p>
+      <label><span>Android (Play Store) link</span><input type="url" inputMode="url" value={androidUrl} onChange={(e) => setAndroidUrl(e.target.value)} /></label>
+      <label><span>iPhone (App Store) link</span><input type="url" inputMode="url" value={iosUrl} onChange={(e) => setIosUrl(e.target.value)} /></label>
       <h2 style={{ marginTop: 14 }}>Logo</h2>
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}>
         {shown ? (

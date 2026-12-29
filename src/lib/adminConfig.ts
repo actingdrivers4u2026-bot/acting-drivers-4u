@@ -104,7 +104,7 @@ export function parseBusiness(
   input: unknown,
   nowMs: number,
 ): { ok: true; value: PricingConfig; logo: LogoChange } | { ok: false; error: string } {
-  const i = (input ?? {}) as { phone?: unknown; email?: unknown; logo?: unknown };
+  const i = (input ?? {}) as { phone?: unknown; email?: unknown; logo?: unknown; androidUrl?: unknown; iosUrl?: unknown };
   const bad = (error: string) => ({ ok: false as const, error });
   const b = { ...current.business };
   if (i.phone !== undefined) {
@@ -118,6 +118,13 @@ export function parseBusiness(
     if (e === "") delete b.email;
     else if (e.length > 100 || !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(e)) return bad("INVALID_EMAIL");
     else b.email = e;
+  }
+  for (const k of ["androidUrl", "iosUrl"] as const) {
+    if (i[k] === undefined) continue;
+    const u = String(i[k]).trim();
+    if (u === "") delete b[k];
+    else if (u.length > 300 || !/^https:\/\/[^\s"'<>]+$/.test(u)) return bad("INVALID_LINK");
+    else b[k] = u;
   }
   let logo: LogoChange = "keep";
   if (i.logo === null) {

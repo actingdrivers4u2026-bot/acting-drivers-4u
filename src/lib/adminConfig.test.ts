@@ -138,3 +138,13 @@ test("car list is tidied and checked", () => {
   assert.equal(parseCars([{ make: "<b>", models: [] }]), null);
   assert.equal(parseCars([]), null);
 });
+
+test("business: app links must be https, and can be cleared", () => {
+  const r = parseBusiness(cur, { androidUrl: "https://play.google.com/store/apps/details?id=in.actingdrivers4u.app" }, 1);
+  assert.ok(r.ok && r.value.business.androidUrl?.startsWith("https://play."));
+  if (r.ok) {
+    const cleared = parseBusiness(r.value, { androidUrl: "" }, 1);
+    assert.ok(cleared.ok && cleared.value.business.androidUrl === undefined);
+  }
+  for (const u of ["http://x.com", "javascript:alert(1)", "https://a b"]) assert.equal(parseBusiness(cur, { iosUrl: u }, 1).ok, false, u);
+});

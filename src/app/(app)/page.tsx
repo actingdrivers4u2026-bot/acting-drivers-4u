@@ -1,67 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import Logo from "@/components/Logo";
-import { useApp } from "@/components/AppProvider";
-import Tour from "@/components/Tour";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import AppHome from "@/components/AppHome";
+import Landing from "@/components/Landing";
+import { PageLoader } from "@/components/Loader";
+import { useNative, wasInside } from "@/lib/native";
 
-const TILES = [
-  ["c1", "🚗", "local", "localSub", "/book?kind=Hourly"],
-  ["c2", "🧳", "out", "outSub", "/book?kind=Day"],
-  ["c3", "⛰️", "hill", "hillSub", "/book?kind=Hill"],
-  ["c4", "👩", "women", "womenSub", "/book?kind=Hourly&pref=Woman"],
-] as const;
-
-export default function Home() {
-  const { tr } = useApp();
-  const { t } = tr;
-  return (
-    <>
-      <Tour />
-      <div className="wrap">
-        <div className="hero">
-          <span style={{ position: "absolute", right: -10, bottom: -10, opacity: 0.1, width: 120, height: 120 }}>
-            <Logo color="#fff" />
-          </span>
-          <h2>{t("heroTitle")}</h2>
-          <p>{t("heroSub")}</p>
-          <Link className="btn" href="/book">
-            {t("heroBtn")}
-          </Link>
-        </div>
-        <div className="tiles">
-          {TILES.map(([c, ico, title, sub, href]) => (
-            <Link key={c} className="tile" href={href}>
-              <span className={`ico ${c}`}>{ico}</span>
-              <b>{t(title)}</b>
-              <small>{t(sub)}</small>
-            </Link>
-          ))}
-        </div>
-        <div className="card">
-          <h2>{t("how")}</h2>
-          {["step1", "step2", "step3"].map((k, i) => (
-            <div className="step" key={k}>
-              <i>{i + 1}</i>
-              <span>{t(k)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="card">
-          <h2>{t("why")}</h2>
-          <div className="rates">
-            {["why1", "why2", "why3", "why4"].map((k) => (
-              <span key={k}>{t(k)}</span>
-            ))}
-          </div>
-        </div>
-        <Link className="btn alt" href="/package">
-          {t("viewPkg")}
-        </Link>
-        <Link className="btn alt" href="/calculator">
-          {t("btnCalc")}
-        </Link>
-      </div>
-    </>
-  );
+export default function Root() {
+  const native = useNative();
+  const router = useRouter();
+  // on the website, going back from inside the app lands on the app's home, not on the page about the app
+  const [inside, setInside] = useState<boolean | null>(null);
+  useEffect(() => {
+    const was = wasInside();
+    setInside(was);
+    if (native === false && was) router.replace("/home");
+  }, [native, router]);
+  if (native === null || inside === null || (!native && inside)) return <PageLoader />;
+  // the website tells people about the app; the installed app opens straight on booking
+  return native ? <AppHome tour /> : <Landing />;
 }

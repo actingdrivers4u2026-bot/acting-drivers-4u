@@ -8,9 +8,11 @@ import Bell from "./Bell";
 import Logo from "./Logo";
 import { PageLoader } from "./Loader";
 import PushSetup from "./PushSetup";
+import { markInside, useNative } from "@/lib/native";
 
 const SUB: Record<string, string> = {
   "/": "tag",
+  "/home": "tag",
   "/review": "sub2",
   "/bookings": "tabBookings",
   "/package": "tabPackage",
@@ -49,7 +51,7 @@ const ADMIN_TABS: [string, string, string][] = [
   ["/package", "₹", "tabPackage"],
   ["/profile", "👤", "tabProfile"],
 ];
-const CUSTOMER_ONLY = ["/", "/book", "/review", "/bookings"];
+const CUSTOMER_ONLY = ["/", "/home", "/book", "/review", "/bookings"];
 
 export default function AppShell({ children, sub }: { children: ReactNode; sub?: string }) {
   const { cfg, tr, lang, langs, langNames, setLang, user } = useApp();
@@ -57,27 +59,36 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
   const router = useRouter();
   const driverOnly = !!(user?.isDriver || user?.driverStatus) && !user.isAdmin;
   const admin = !!user?.isAdmin;
-  const leaving = (admin || driverOnly) && CUSTOMER_ONLY.includes(path);
+  const native = useNative();
+  // on the website "/" is the page about the app, which everyone may see
+  const leaving = (admin || driverOnly) && CUSTOMER_ONLY.includes(path) && (path !== "/" || native === true);
   // Drivers always land on their dashboard; before approval it shows what is left to do.
-  const home = admin ? "/admin" : driverOnly ? "/driver" : "/";
+  // a customer's home screen: on the website "/" is the page about the app, so it is /home there
+  const home = admin ? "/admin" : driverOnly ? "/driver" : native === false ? "/home" : "/";
   useEffect(() => {
     if (leaving) router.replace(home);
   }, [leaving, home, router]);
-  const tabs = admin ? ADMIN_TABS : !driverOnly ? TABS : DRIVER_TABS.filter((x) => user?.isDriver || x[0] !== "/driver/trips").map((x): [string, string, string] => (x[0] === "/driver" ? [home, x[1], x[2]] : x));
+  useEffect(() => {
+    if (path !== "/") markInside();
+  }, [path]);
+  const tabs = admin ? ADMIN_TABS : !driverOnly ? TABS.map((x): [string, string, string] => (x[0] === "/" ? [home, x[1], x[2]] : x)) : DRIVER_TABS.filter((x) => user?.isDriver || x[0] !== "/driver/trips").map((x): [string, string, string] => (x[0] === "/driver" ? [home, x[1], x[2]] : x));
   const active = (href: string) => path === href || (href === "/admin" && path.startsWith("/admin/"));
   const next = langs[(langs.indexOf(lang) + 1) % langs.length];
   const subKey = sub ?? subFor(path) ?? "tag";
   const hasForm = path === "/book" || path === "/review" || (path.startsWith("/admin") && !admin) || (path === "/driver/register" && !driverOnly);
 
+  // the website home page has its own header and footer: no app bar or bottom tabs
+  if (path === "/" && native !== true) return native === null ? <PageLoader /> : <>{children}</>;
+
   return (
     <>
       <div className="bar">
-        {path !== home && !leaving && (
+        {path !== home && path !== "/" && !leaving && (
           <button className="ib" type="button" aria-label="Back" onClick={() => router.back()}>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         )}
-        {(path === home || leaving) && <Logo bg="#ffc928" />}
+        {(path === home || path === "/" || leaving) && <Logo bg="#ffc928" />}
         <h1>
           ActingDrivers4U<small>{tr.t(subKey)}</small>
         </h1>

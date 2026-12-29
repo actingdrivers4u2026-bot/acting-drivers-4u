@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if ("res" in a) return a.res;
   const b = (await current()).business;
   return NextResponse.json(
-    { phone: b.phone.slice(b.countryCode.length), email: b.email ?? "", logoV: b.logoV ?? null },
+    { phone: b.phone.slice(b.countryCode.length), email: b.email ?? "", logoV: b.logoV ?? null, androidUrl: b.androidUrl ?? "", iosUrl: b.iosUrl ?? "" },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

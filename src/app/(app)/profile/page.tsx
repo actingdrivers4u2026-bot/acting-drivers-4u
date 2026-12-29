@@ -12,6 +12,7 @@ import DriverPhoto from "@/components/DriverPhoto";
 import { waUrl } from "@/lib/render";
 import { BusyOverlay } from "@/components/Loader";
 import { TOUR_KEY } from "@/components/Tour";
+import { useNative } from "@/lib/native";
 
 export default function Profile() {
   const { cfg, tr, lang, langs, langNames, setLang, user, logout, refreshUser } = useApp();
@@ -36,6 +37,7 @@ export default function Profile() {
     setSaving(false);
   };
   const router = useRouter();
+  const native = useNative(); // the tour is on the home screen of the app
   const registerAsDriver = async () => {
     const r = await fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "driver" }) }).catch(() => null);
     if (!r?.ok) return;
@@ -109,7 +111,7 @@ export default function Profile() {
       {user && !user.driverStatus && !user.isAdmin && (
         <button className="btn alt" type="button" onClick={registerAsDriver}>{t("drvBecome")}</button>
       )}
-      {user && !user.isAdmin && !user.isDriver && !user.driverStatus && (
+      {native && user && !user.isAdmin && !user.isDriver && !user.driverStatus && (
         <button className="btn alt" type="button" onClick={() => { try { localStorage.removeItem(TOUR_KEY); } catch { /* ignore */ } router.push("/"); }}>{t("tourAgain")}</button>
       )}
       {user && <button className="btn alt" type="button" onClick={logout}>{t("logout")}</button>}
