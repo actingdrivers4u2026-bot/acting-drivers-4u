@@ -12,11 +12,12 @@ export function useNative() {
   return native;
 }
 
-/** Remembers, for this browser tab, that the visitor has gone past the website home page into the app. */
-const INSIDE = "in_app";
+/**
+ * Set once the visitor has gone past the website home page into the app. Kept in memory only, so Back inside the
+ * app stays in the app, while typing the address or reloading shows the home page about the app again.
+ */
+let inside = false;
 export const markInside = () => {
-  try { sessionStorage.setItem(INSIDE, "1"); } catch { /* ignore */ }
+  inside = true;
 };
-export const wasInside = () => {
-  try { return sessionStorage.getItem(INSIDE) === "1"; } catch { return false; }
-};
+export const wasInside = () => inside;

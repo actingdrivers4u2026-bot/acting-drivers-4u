@@ -93,7 +93,6 @@
     "Night charge: {night} per hour for hours between {nightFrom} and {nightTo}.",
     "Single trip: the driver's return hours are charged and an estimated return ticket fare ({fareRate} per driving hour) is added.",
     "Round trip: no extra return charge.",
-    "Multi-day and hill station trips: the driver's food and stay are arranged or paid by you.",
     "Fuel, tolls, parking and permits are paid by you.",
     "Multi-day and hill station: every 24 hours from the start is one day. In the last 24 hours, time beyond the duty hours is charged by the hour, never more than one more day.",
     "Return time is optional when booking. Without it, each date is counted as a full day.",
@@ -112,7 +111,7 @@
     "A night charge of {night} per hour applies to hours between {nightFrom} and {nightTo}.",
     "For multi-day and hill station trips, the night charge applies only when the trip starts in night hours ({nightFrom} to {nightTo}), and only for the night hours of the first day.",
     "Single trip: the driver's return hours are charged, and a return ticket fare of {fareRate} per driving hour is added. Round trip: no extra return charge.",
-    "Multi-day and hill station trips: please arrange or pay for the driver's food and stay. Fuel, tolls, parking and permits are paid by you.",
+    "The driver's food and accommodation are the car owner's responsibility: food at meal times on long trips, and a safe, proper place to sleep on overnight trips, or the cost of both. They are not included in the fare. Fuel, tolls, parking and permits are also paid by you.",
     "Hill station trips are given to an experienced hill-driving driver. The charge is {hillPrice} per day for up to {hillHours} hours, and {hillExtra} for each extra hour. The driver's food and stay are arranged or paid by you.",
     "Woman driver requests are subject to availability. The same rates apply.",
     "Cancellation is free if cancelled at least {cancelHours} hours before the start time. After that, a cancellation fee of {cancelFee} may apply.",
@@ -501,5 +500,7 @@
   "tourSkip": "Skip",
   "tourNext": "Next",
   "tourDone": "Got it",
-  "tourAgain": "Show the app tour"
+  "tourAgain": "Show the app tour",
+  "stayNote": "🍽️ The driver's food and stay are your responsibility. They are not included in this price.",
+  "stayDriver": "🍽️ Food and stay for this trip are to be provided by the car owner."
 }

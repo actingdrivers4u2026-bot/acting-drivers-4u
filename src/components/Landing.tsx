@@ -62,7 +62,8 @@ export default function Landing() {
 
   const faq = [
     ["Whose car is used?", "Yours. We send only the driver. Your car needs a valid RC and insurance."],
-    ["Who pays for fuel, tolls and parking?", "You do. On multi-day and hill station trips the driver's food and stay are also arranged or paid by you."],
+    ["Who pays for fuel, tolls and parking?", "You do, as the car owner."],
+    ["What about the driver's food and stay?", "That is the car owner's responsibility: food at meal times on long trips and a proper place to sleep on overnight trips, or the cost of both. It is not included in the fare."],
     ["What if I finish earlier than booked?", `An hourly trip is billed for the hours actually used, with a minimum of ${min} hours.`],
     ["Is there a night charge?", `Yes, ${night} for night hours.`],
     ["I need only a one-way drop.", `Choose "Single trip". The driver's return hours and an estimated return fare are added, and shown before you book.`],

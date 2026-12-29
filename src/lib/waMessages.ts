@@ -44,6 +44,10 @@ function when(lang: WaLang, date: string, time: string): string {
 
 const back = (lang: WaLang, b: WaBooking) => (b.returnTime ? [`↩️ ${lang === "ta" ? "திரும்பும் நேரம் (தோராயம்)" : "Return (approx)"}: ${when(lang, b.endDate ?? b.date, b.returnTime)}`] : []);
 
+const stay = (lang: WaLang) => [lang === "ta" ? "🍽️ டிரைவரின் உணவும் தங்குமிடமும் உங்கள் பொறுப்பு (கட்டணத்தில் சேராது)." : "🍽️ The driver's food and stay are your responsibility (not included in the price)."];
+
+const stayDriver = (lang: WaLang) => [lang === "ta" ? "🍽️ உணவும் தங்குமிடமும் கார் உரிமையாளர் தர வேண்டும்." : "🍽️ Food and stay are to be provided by the car owner."];
+
 function length(lang: WaLang, b: WaBooking): string {
   if (b.kind === "Hourly") return b.hours ? (lang === "ta" ? `${b.hours} மணி நேரம்` : `${b.hours} hours`) : "";
   return b.endDate && b.endDate !== b.date ? (lang === "ta" ? `${b.date} முதல் ${b.endDate} வரை` : `${b.date} to ${b.endDate}`) : lang === "ta" ? "1 நாள்" : "1 day";
@@ -69,6 +73,7 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
       `🏁 டிராப்: ${b.to}`,
       `🚗 கார்: ${b.car} (${b.gear})`,
       `💰 மதிப்பீடு: ${money(b.total)} (பயணம் முடிந்ததும் இறுதி பில் டிரைவரிடம் செலுத்துங்கள்)`,
+      ...stay(lang),
       ``,
       `முழு விவரம் பார்க்க ${appUrl} இல் இந்த மொபைல் எண்ணுடன் லாக்இன் செய்யுங்கள்.`,
       `ActingDrivers4U: உங்கள் கார் பாதுகாப்பான கைகளில்`,
@@ -88,6 +93,7 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
     `🏁 Drop: ${b.to}`,
     `🚗 Car: ${b.car} (${b.gear})`,
     `💰 Estimate: ${money(b.total)} (pay the final bill to the driver after the trip)`,
+    ...stay(lang),
     ``,
     `See full details: log in at ${appUrl} with this mobile number.`,
     `ActingDrivers4U: Your car in safe hands`,
@@ -111,6 +117,7 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
       `🏁 டிராப்: ${b.to}`,
       `🚗 கார்: ${b.car} (${b.gear})`,
       `💰 மதிப்பீடு: ${money(b.total)}`,
+      ...stayDriver(lang),
       ``,
       `டிரிப்பை தொடங்க/முடிக்க ${appUrl}/driver இல் லாக்இன் செய்யுங்கள். சரியான நேரத்தில் வாடிக்கையாளரை அழைத்து உறுதி செய்யுங்கள்.`,
     ].join("\n");
@@ -129,6 +136,7 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
     `🏁 Drop: ${b.to}`,
     `🚗 Car: ${b.car} (${b.gear})`,
     `💰 Estimate: ${money(b.total)}`,
+    ...stayDriver(lang),
     ``,
     `Start and finish the trip in the app: log in at ${appUrl}/driver. Please call the customer to confirm the pickup.`,
   ].join("\n");

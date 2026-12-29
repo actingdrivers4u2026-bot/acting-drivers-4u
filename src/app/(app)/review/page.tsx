@@ -141,6 +141,7 @@ export default function Review() {
         <p className="hint" style={{ marginTop: 12 }}>{t("approx")}</p>
         <p className="big">{tr.money(q.total)}</p>
         <p className="hint">{q.notes.map((n) => t(n.key, n.params)).join(" ")}</p>
+        <p className="notice">{t("stayNote")}</p>
       </div>
       <label className="chk">
         <input ref={insureBox} type="checkbox" checked={insured} onChange={(e) => setInsured(e.target.checked)} />

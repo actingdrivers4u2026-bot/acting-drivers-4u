@@ -227,6 +227,7 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
             </li>
           ))}
         </ul>
+        <p className="notice" style={{ margin: "12px 0 0" }}>{t("stayNote")}</p>
       </div>
 
       <div className="act">

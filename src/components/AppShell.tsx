@@ -9,6 +9,7 @@ import Logo from "./Logo";
 import { PageLoader } from "./Loader";
 import PushSetup from "./PushSetup";
 import { markInside, useNative } from "@/lib/native";
+import { useLiveBooking } from "./useLiveBooking";
 
 const SUB: Record<string, string> = {
   "/": "tag",
@@ -34,7 +35,7 @@ const subFor = (path: string): string | undefined => {
 };
 const TABS: [string, string, string][] = [
   ["/", "🏠", "tabHome"],
-  ["/bookings", "🎫", "tabBookings"],
+  ["/bookings", "🚘", "tabBookings"],
   ["/package", "₹", "tabPackage"],
   ["/profile", "👤", "tabProfile"],
 ];
@@ -72,6 +73,8 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
     if (path !== "/") markInside();
   }, [path]);
   const tabs = admin ? ADMIN_TABS : !driverOnly ? TABS.map((x): [string, string, string] => (x[0] === "/" ? [home, x[1], x[2]] : x)) : DRIVER_TABS.filter((x) => user?.isDriver || x[0] !== "/driver/trips").map((x): [string, string, string] => (x[0] === "/driver" ? [home, x[1], x[2]] : x));
+  // not on the website home page, which has no tabs
+  const live = useLiveBooking(!!user && !admin && !driverOnly && (path !== "/" || native === true), path);
   const active = (href: string) => path === href || (href === "/admin" && path.startsWith("/admin/"));
   const next = langs[(langs.indexOf(lang) + 1) % langs.length];
   const subKey = sub ?? subFor(path) ?? "tag";
@@ -103,7 +106,10 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
         <nav className="tabs" style={{ gridTemplateColumns: `repeat(${tabs.length},1fr)` }}>
           {tabs.map(([href, icon, key]) => (
             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={active(href) ? "on" : undefined}>
-              <i>{icon}</i>
+              <i>
+                {icon}
+                {href === "/bookings" && live && <em className={live}>{live === "live" ? "LIVE" : ""}</em>}
+              </i>
               <span>{tr.t(key)}</span>
             </Link>
           ))}

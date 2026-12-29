@@ -177,6 +177,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
           <h2>{t("approx")}</h2>
           <Breakup lines={v.estimate as Line[]} total={v.total} totalKey="approx" />
           <p className="hint">{t("estNote")}</p>
+          <p className="notice">{t("stayDriver")}</p>
         </div>
       )}
 

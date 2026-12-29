@@ -43,6 +43,7 @@ export default function Package() {
           ))}
         </ul>
       </div>
+      <p className="notice">{t("stayNote")}</p>
       <Link className="btn alt" href="/terms">
         {t("viewTerms")}
       </Link>
