@@ -263,7 +263,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
             <span>{t("papersOk")}</span>
           </label>
           {v.needsCode && (
-            <label>
+            <label style={{ marginTop: 18 }}>
               <span>{t("startAsk")}</span>
               <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="off" placeholder="0000" />
             </label>

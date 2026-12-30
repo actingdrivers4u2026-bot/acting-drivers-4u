@@ -9,7 +9,6 @@ import { useApp } from "./AppProvider";
 import { Breakup, Row, Verified } from "./ui";
 import Stars from "./Stars";
 import TripSafety from "./TripSafety";
-import BookAgain from "./BookAgain";
 import BookingCar from "./BookingCar";
 import { hms, useTicker, type TripLive } from "./useTicker";
 import type { Line } from "@/lib/pricing/engine";
@@ -25,6 +24,7 @@ interface View {
   rated: number | null;
   kind: "Hourly" | "Day" | "Hill";
   tripType: string;
+  pref: "Any" | "Woman";
   date: string;
   time: string;
   endDate: string | null;
@@ -181,7 +181,49 @@ export default function BookingView({ refId, token }: { refId: string; token: st
           </>
         )}
       </div>
+      {/* while a trip is on: the clock first, then who is driving */}
+      {v.status === "ongoing" && (
+        <div className="card">
+          <h2>{t("tripOngoingCust")}</h2>
+          <p className="timer">{hms(tk.elapsed)}</p>
+          <p className="hint" style={{ textAlign: "center" }}>{t("tripRunning")}</p>
+        </div>
+      )}
+
+      {v.driver && (
+        <div className="card">
+          <div className="headrow">
+            <h2>{t("drvDetails")}</h2>
+            {v.driver.verified && <Verified label={t("verified")} />}
+          </div>
+          {v.driver.hasPhoto && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="dphoto" alt="" src={`/api/bookings/${refId}/driver-photo?t=${encodeURIComponent(token)}`} />
+          )}
+          <Row label={t("name")} value={v.driver.name} />
+          {v.driver.mobile && <Row label={t("mobile")} value={v.driver.mobile} />}
+          <Row label={t("rOverall")} value={v.driver.rating?.avg != null ? t("drvRatingVal", { avg: v.driver.rating.avg, n: v.driver.rating.count }) : t("drvNewDriver")} />
+          <Row label={t("drvTripsDone")} value={String(v.driver.tripsCompleted)} />
+          {v.driver.is_woman && <Row label={t("drvPref")} value={t("drvWoman")} />}
+          {v.driver.experience_years != null && <Row label={t("drvExp")} value={t("drvExpVal", { n: v.driver.experience_years })} />}
+          {v.driver.languages.length > 0 && <Row label={t("drvLangs")} value={v.driver.languages.map((l) => t(l)).join(", ")} />}
+          {v.driver.hill_experienced && <Row label={t("drvHill")} value={t("drvYes")} />}
+          {v.driver.mobile && <a className="btn" href={`tel:+${cfg.business.countryCode}${v.driver.mobile}`}>{t("drvCall")}</a>}
+        </div>
+      )}
+
+      <TripSafety refId={refId} code={v.startCode} share={null} />
+
       <TripOverview kind={v.kind} trip={v.tripType} from={v.from} to={v.to} date={v.date} time={v.time} hours={v.hours} endDate={v.endDate} returnTime={v.quote.returnTime} />
+      {v.pref === "Woman" && (
+        <div className="card rvline">
+          <i aria-hidden="true">👩</i>
+          <div>
+            <b>{t("prefWoman")}</b>
+            <small>{t("drvPref")}</small>
+          </div>
+        </div>
+      )}
       {v.rider && (
         <div className="card rvline">
           <i aria-hidden="true">👤</i>
@@ -215,41 +257,9 @@ export default function BookingView({ refId, token }: { refId: string; token: st
       )}
 
       {(v.status === "new" || v.status === "assigned") && <BookingCar refId={refId} token={token} car={v.car} gear={v.gear} onSaved={load} />}
+      {/* family share sits right after the car */}
+      <TripSafety refId={refId} code={null} share={v.share} />
 
-      <TripSafety refId={refId} code={v.startCode} share={v.share} />
-
-      {(v.status === "completed" || v.status === "cancelled") && <BookAgain refId={refId} />}
-
-      {v.driver && (
-        <div className="card">
-          <div className="headrow">
-            <h2>{t("drvDetails")}</h2>
-            {v.driver.verified && <Verified label={t("verified")} />}
-          </div>
-          {v.driver.hasPhoto && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="dphoto" alt="" src={`/api/bookings/${refId}/driver-photo?t=${encodeURIComponent(token)}`} />
-          )}
-          <Row label={t("name")} value={v.driver.name} />
-          {v.driver.mobile && <Row label={t("mobile")} value={v.driver.mobile} />}
-          <Row label={t("rOverall")} value={v.driver.rating?.avg != null ? t("drvRatingVal", { avg: v.driver.rating.avg, n: v.driver.rating.count }) : t("drvNewDriver")} />
-          <Row label={t("drvTripsDone")} value={String(v.driver.tripsCompleted)} />
-          {v.driver.is_woman && <Row label={t("drvPref")} value={t("drvWoman")} />}
-          {v.driver.experience_years != null && <Row label={t("drvExp")} value={t("drvExpVal", { n: v.driver.experience_years })} />}
-          {v.driver.languages.length > 0 && <Row label={t("drvLangs")} value={v.driver.languages.map((l) => t(l)).join(", ")} />}
-          {v.driver.hill_experienced && <Row label={t("drvHill")} value={t("drvYes")} />}
-          <p className="hint">✅ {t("drvVerified")}</p>
-          {v.driver.mobile && <a className="btn" href={`tel:+${cfg.business.countryCode}${v.driver.mobile}`}>{t("drvCall")}</a>}
-        </div>
-      )}
-
-      {v.status === "ongoing" && (
-        <div className="card">
-          <h2>{t("tripOngoingCust")}</h2>
-          <p className="timer">{hms(tk.elapsed)}</p>
-          <p className="hint" style={{ textAlign: "center" }}>{t("tripRunning")}</p>
-        </div>
-      )}
 
       {v.status === "completed" && v.live.final && (
         <div className="card">

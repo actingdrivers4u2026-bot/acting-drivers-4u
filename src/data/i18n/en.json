@@ -525,6 +525,8 @@
   "tourB5": "Rates for every package, and a calculator to check a price.",
   "tourT6": "Your profile",
   "tourB6": "Keep your name up to date and see this tour again.",
+  "tourT7": "Your trip PIN",
+  "tourB7": "When your driver arrives, tell them this number to start the trip. It is the same for every trip.",
   "tourSkip": "Skip",
   "tourNext": "Next",
   "tourDone": "Got it",

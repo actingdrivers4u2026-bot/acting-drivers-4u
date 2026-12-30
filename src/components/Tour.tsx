@@ -5,8 +5,8 @@ import { useApp } from "./AppProvider";
 
 export const TOUR_KEY = "tour_seen";
 
-/** The element each step points at; null is a message in the middle of the screen. */
-const STEPS: (string | null)[] = [null, ".hero .btn", ".tiles", '.tabs a[href="/bookings"]', '.tabs a[href="/package"]', '.tabs a[href="/profile"]'];
+/** Each step: the element it points at (null is a message in the middle of the screen) and the number of its texts. */
+const ALL: [string | null, number][] = [[null, 1], [".pinbar", 7], [".hero .btn", 2], [".tiles", 3], ['.tabs a[href="/bookings"]', 4], ['.tabs a[href="/package"]', 5], ['.tabs a[href="/profile"]', 6]];
 
 interface Box { top: number; left: number; width: number; height: number }
 
@@ -18,6 +18,8 @@ export default function Tour() {
   const [box, setBox] = useState<Box | null>(null);
   const next = useRef<HTMLButtonElement>(null);
   const customer = user !== undefined && !user?.isAdmin && !user?.isDriver && !user?.driverStatus;
+  // only someone who is logged in has a PIN to point at
+  const steps = user ? ALL : ALL.filter(([, n]) => n !== 7);
 
   useEffect(() => {
     if (!customer) return;
@@ -43,7 +45,7 @@ export default function Tour() {
 
   useEffect(() => {
     if (step < 0) return;
-    const sel = STEPS[step];
+    const sel = steps[step]?.[0];
     const el = sel ? document.querySelector(sel) : null;
     // the bottom tabs are always on screen; anything else is brought to the middle
     if (el && !el.closest(".tabs")) el.scrollIntoView({ block: "center" });
@@ -59,20 +61,22 @@ export default function Tour() {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   if (step < 0 || !customer) return null;
-  const last = step === STEPS.length - 1;
+  const last = step === steps.length - 1;
+  const num = steps[step]?.[1] ?? 1;
   // the card goes on the side of the highlighted part that has more room
   const below = !!box && box.top + box.height / 2 < window.innerHeight / 2;
   const place = !box ? { top: "50%", transform: "translateY(-50%)" } : below ? { top: box.top + box.height + 12 } : { bottom: window.innerHeight - box.top + 12 };
 
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label={t(`tourT${step + 1}`)} onKeyDown={(e) => e.key === "Escape" && close()}>
+    <div className="tour" role="dialog" aria-modal="true" aria-label={t(`tourT${num}`)} onKeyDown={(e) => e.key === "Escape" && close()}>
       {box ? <div className="spot" style={box} /> : <div className="dim" />}
       <div className="tcard" style={place}>
-        <b>{t(`tourT${step + 1}`)}</b>
-        <p>{t(`tourB${step + 1}`)}</p>
+        <b>{t(`tourT${num}`)}</b>
+        <p>{t(`tourB${num}`)}</p>
         {/* the tour covers the language button, so the first step offers the choice itself */}
         {step === 0 && langs.length > 1 && (
           <div className="chips">
@@ -82,7 +86,7 @@ export default function Tour() {
           </div>
         )}
         <div className="dots" aria-hidden="true">
-          {STEPS.map((_, i) => <i key={i} className={i === step ? "on" : undefined} />)}
+          {steps.map((_, i) => <i key={i} className={i === step ? "on" : undefined} />)}
         </div>
         <div className="row">
           {!last && <button type="button" className="lnk" onClick={close}>{t("tourSkip")}</button>}
