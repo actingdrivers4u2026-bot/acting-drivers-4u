@@ -11,7 +11,7 @@ import { getDicts } from "./config.ts";
 import { NO_STATS, type DriverStats } from "./driverScore.ts";
 import { NO_DUES } from "./commission.ts";
 import { duesFor } from "./commissionDb.ts";
-import { dutyStates } from "./duty.ts";
+import { dutyOf } from "./duty.ts";
 import { todayLocal } from "./time.ts";
 import type { PricingConfig } from "./pricing/engine.ts";
 
@@ -185,11 +185,13 @@ export async function candidateDrivers(a: AdminCtx, cfg: PricingConfig, target: 
     json<DriverListItem[]>(await rest(`drivers?status=eq.approved&order=name.asc,id.asc&limit=${limit}&offset=${offset}&select=${DRIVER_COLS}${NEAR_COLS}${scopeFilter(a)}`, { cache: "no-store" })),
   );
   const ids = drivers.map((d) => d.id);
-  const [wins, records, stats, dues, duty] = await Promise.all([loadWindows(ids), driverCancelRecords(), driverStats(), duesFor(ids), dutyStates(todayLocal(cfg))]);
+  const [wins, records, stats, dues] = await Promise.all([loadWindows(ids), driverCancelRecords(), driverStats(), duesFor(ids)]);
+  const today = todayLocal(cfg);
   const now = Date.now();
   const byDriver = new Map<number, WindowBooking[]>();
   for (const w of wins) byDriver.set(w.driver_id, [...(byDriver.get(w.driver_id) ?? []), w]);
-  return drivers.map((d) => ({ ...d, duty: duty(d.id), cancels: records.get(d.id) ?? null, stats: stats.get(d.id) ?? NO_STATS, dues: dues.get(d.id) ?? NO_DUES, conflict: driverConflict(cfg, target, byDriver.get(d.id) ?? [], now) }));
+  // the dot comes from the same trips that were read for clashes
+  return drivers.map((d) => ({ ...d, duty: dutyOf(byDriver.get(d.id) ?? [], today), cancels: records.get(d.id) ?? null, stats: stats.get(d.id) ?? NO_STATS, dues: dues.get(d.id) ?? NO_DUES, conflict: driverConflict(cfg, target, byDriver.get(d.id) ?? [], now) }));
 }
 
 /** Same check for one driver, used again at the moment of assigning. */

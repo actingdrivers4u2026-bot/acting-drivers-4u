@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DistrictSearch } from "../PlaceSearch";
 import { Row } from "../ui";
-import { AdminGuard, STATUS_LABEL, type Me } from "./common";
+import { AdminGuard, BookingDot, STATUS_LABEL, type Me } from "./common";
 import { ListEnd, ListSkeleton, usePaged } from "../usePaged";
 
 interface Item {
@@ -62,7 +62,7 @@ function List({ me }: { me: Me }) {
       {items?.length === 0 && <p className="hint">No bookings found.</p>}
       {items?.map((b) => (
         <div className="card" key={b.ref}>
-          <Row label={`${b.ref} · ${b.district ?? "No district"}`} value={STATUS_LABEL[b.status] ?? b.status} />
+          <Row label={`${b.ref} · ${b.district ?? "No district"}`} value={<><BookingDot status={b.status} />{STATUS_LABEL[b.status] ?? b.status}</>} />
           <Row label={b.start_date + " " + b.start_time.slice(0, 5)} value={"₹" + (b.final_total ?? b.total)} />
           <Row label={b.name + " · " + b.mobile} value={b.drivers?.name ?? "No driver"} />
           <Row label={b.pickup} value={b.drop_location} />

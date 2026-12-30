@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminMobile } from "@/lib/admin";
-import { clearWantsDriver, getDriverSelf, getUser, getWantsDriver, patchDriverIf, setUserName, setWantsDriver } from "@/lib/db";
+import { clearWantsDriver, getDriverSelf, getDriverStatus, getUser, getWantsDriver, patchDriverIf, setUserName, setWantsDriver } from "@/lib/db";
 import { SELF_EDIT_STATUSES } from "@/lib/driver";
 import { SESSION_COOKIE, SESSION_DAYS, cookieOptions, createSession, getSession } from "@/lib/session";
 
@@ -9,11 +9,13 @@ const noStore = { "Cache-Control": "no-store" };
 export async function GET(req: Request) {
   const s = await getSession(req);
   if (!s) return NextResponse.json({ user: null }, { headers: noStore });
+  // asked together, as this runs every time the app is opened
+  const [saved, driver, isAdmin] = await Promise.all([getUser(s.mobile).catch(() => null), getDriverStatus(s.mobile).catch(() => null), isAdminMobile(s.mobile)]);
   // The saved name wins over the one in the cookie: it may have been changed on another device.
-  const name = (await getUser(s.mobile).catch(() => null))?.name ?? s.name ?? null;
+  const name = saved?.name ?? s.name ?? null;
   // "incomplete": chose Driver at sign-up and has not yet sent the registration for review.
-  const driverStatus = (await getDriverSelf(s.mobile).catch(() => null))?.status ?? ((await getWantsDriver(s.mobile)) ? "incomplete" : null);
-  const res = NextResponse.json({ user: { mobile: s.mobile, name, isAdmin: await isAdminMobile(s.mobile), isDriver: driverStatus === "approved", driverStatus } }, { headers: noStore });
+  const driverStatus = driver?.status ?? ((await getWantsDriver(s.mobile)) ? "incomplete" : null);
+  const res = NextResponse.json({ user: { mobile: s.mobile, name, isAdmin, isDriver: driverStatus === "approved", driverStatus } }, { headers: noStore });
   // Every time the app is opened the login runs for another SESSION_DAYS, so only someone who stays away that long is logged out.
   res.cookies.set(SESSION_COOKIE, await createSession(s.mobile, name), cookieOptions(SESSION_DAYS * 86400));
   return res;

@@ -247,10 +247,16 @@ export interface HistoryItem {
   total: number;
 }
 
-export async function listBookings(mobile: string, page = { offset: 0, limit: 50 }): Promise<HistoryItem[]> {
+export async function listBookings(mobile: string, page = { offset: 0, limit: 50 }, group?: "active" | "done" | "cancelled"): Promise<HistoryItem[]> {
   if (!dbEnabled()) return [];
+  // Active: the running trip first, then the soonest. Done and cancelled: the latest first.
+  // Without a group: everything, newest booking first.
+  const order =
+    group === "active" ? "&status=in.(new,assigned,ongoing)&order=trip_started_at.desc.nullslast,start_date.asc,start_time.asc,ref.asc"
+      : group === "done" || group === "cancelled" ? `&status=eq.${group === "done" ? "completed" : "cancelled"}&order=start_date.desc,start_time.desc,ref.desc`
+        : "&order=created_at.desc,ref.desc";
   const res = await rest(
-    `bookings?user_mobile=eq.${encodeURIComponent(mobile)}&order=created_at.desc,ref.desc&limit=${page.limit + 1}&offset=${page.offset}` +
+    `bookings?user_mobile=eq.${encodeURIComponent(mobile)}${order}&limit=${page.limit + 1}&offset=${page.offset}` +
       `&select=ref,status,kind,trip_type,start_date,start_time,end_date,pickup,drop_location,total`,
     { cache: "no-store" },
   );
@@ -407,8 +413,10 @@ export type TripGroup = keyof typeof TRIP_GROUPS;
 /** Active trips come soonest first; finished and cancelled ones latest first. */
 export async function listDriverTrips(driverId: number, group: TripGroup, page = { offset: 0, limit: 50 }): Promise<DriverTripItem[]> {
   const dir = group === "active" ? "asc" : "desc";
+  // among the active ones the running trip ("ongoing" sorts after "assigned") comes first
+  const first = group === "active" ? "status.desc," : "";
   const res = await rest(
-    `bookings?driver_id=eq.${driverId}&status=in.(${TRIP_GROUPS[group]})&order=start_date.${dir},start_time.${dir},ref.${dir}&limit=${page.limit + 1}&offset=${page.offset}` +
+    `bookings?driver_id=eq.${driverId}&status=in.(${TRIP_GROUPS[group]})&order=${first}start_date.${dir},start_time.${dir},ref.${dir}&limit=${page.limit + 1}&offset=${page.offset}` +
       `&select=ref,status,kind,start_date,start_time,pickup,drop_location,total,final_total,name`,
     { cache: "no-store" },
   );

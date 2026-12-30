@@ -15,7 +15,7 @@ export function DutyDot({ duty }: { duty: "trip" | "upcoming" | null }) {
   return <span className="duty"><span className={duty === "upcoming" ? "dot free" : "dot"} aria-hidden="true" />{duty === "trip" ? "On a trip" : "Upcoming trip"}</span>;
 }
 
-export function Row({ label, value, sum }: { label: string; value: string; sum?: boolean }) {
+export function Row({ label, value, sum }: { label: string; value: React.ReactNode; sum?: boolean }) {
   return (
     <div className={sum ? "row sum" : "row"}>
       <span>{label}</span>
@@ -34,6 +34,18 @@ export function Breakup({ lines, total, totalKey = "bkTotal" }: { lines: Quote["
         return <Row key={i} label={a} value={b} />;
       })}
       <Row label={tr.t(totalKey)} value={tr.money(total)} sum />
+    </div>
+  );
+}
+
+/** A friendly card for a list with nothing in it. `children` is the button, if there is something to do. */
+export function Empty({ icon, title, text, children }: { icon: string; title: string; text: string; children?: React.ReactNode }) {
+  return (
+    <div className="card empty">
+      <i aria-hidden="true">{icon}</i>
+      <h3>{title}</h3>
+      <p>{text}</p>
+      {children}
     </div>
   );
 }

@@ -135,7 +135,7 @@ textarea{width:100%;min-height:80px;padding:12px;border-radius:12px;border:1px s
 .brand small{color:var(--mute);font-size:.9rem}
 
 .bell{position:relative}
-.bell .dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#e53935;color:#fff;font:700 .68rem/18px system-ui,sans-serif;text-align:center;padding:0 4px}
+.bell .dot{position:absolute;top:-4px;right:-6px;width:auto;margin:0;box-sizing:border-box;white-space:nowrap;border:2px solid var(--top);min-width:20px;height:20px;border-radius:10px;background:#e53935;color:#fff;font:700 .68rem/16px system-ui,sans-serif;text-align:center;padding:0 4px}
 .notif{display:flex;gap:12px;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);font:inherit;color:inherit;cursor:pointer}
 .notif i{font-style:normal;font-size:1.4rem;line-height:1}
 .notif span{display:block;min-width:0}
@@ -350,3 +350,21 @@ h2.sect{margin:22px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
 .cmform label{display:block;margin-top:14px}.cmform .btn{margin-top:14px}
 .dot{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;background:#d93025}.dot.free{background:#1e9e4a}
 .duty{display:inline-flex;align-items:center;font-size:14px;font-weight:700}
+/* profile page */
+.phead{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.phead strong{font-size:1.2rem;word-break:break-word}.phead .hint{margin:2px 0 0}
+.pavatar{flex:none;width:56px;height:56px;border-radius:50%;background:var(--top);color:#fff;display:grid;place-items:center;font-size:1.5rem;font-weight:700}
+.card.pmenu{padding-top:4px;padding-bottom:4px}
+.pmenu>*{display:flex;align-items:center;gap:12px;width:100%;padding:15px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:600 1rem system-ui,"Noto Sans Tamil",sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.pmenu>*:last-child{border-bottom:0}
+.pmenu i{font-style:normal;width:26px;text-align:center}.pmenu span{flex:1}.pmenu b{color:var(--mute);font-size:1.3rem}
+.ppair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.alt.plogout{color:#c0392b;border-color:#c0392b}
+.pabout{text-align:center}
+.livetag{display:inline-block;margin-bottom:6px;padding:3px 9px;border-radius:8px;background:#dc2626;color:#fff;font:800 .7rem system-ui,sans-serif;animation:blink 1.6s infinite}
+.card.empty{text-align:center;padding:34px 22px}
+.empty>i{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:var(--bg);font-style:normal;font-size:2.4rem}
+.empty h3{margin:0;font-size:1.15rem}.empty p{margin:8px 0 0;color:var(--mute);font-size:.92rem;line-height:1.5}
+.empty .btn{display:block;margin-top:20px;text-decoration:none}
+.ppair .btn{margin-top:10px;width:100%;text-align:center}
+#assigned-driver{scroll-margin-top:72px}

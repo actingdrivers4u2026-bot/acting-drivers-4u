@@ -9,7 +9,10 @@ import { withStartTime } from "@/lib/trip";
 export async function GET(req: Request) {
   const d = await requireDriver(req);
   if ("res" in d) return d.res;
-  const asked = new URL(req.url).searchParams.get("group") ?? "";
+  const q = new URL(req.url).searchParams;
+  // the badge on the My trips tab asks every minute, so it gets one small query and nothing else
+  if (q.get("dot")) return NextResponse.json({ items: await listDriverTrips(d.driver.id, "active", { offset: 0, limit: 20 }) }, { headers: { "Cache-Control": "no-store" } });
+  const asked = q.get("group") ?? "";
   const group = (asked in TRIP_GROUPS ? asked : "active") as TripGroup;
   const page = pageParams(req);
   const names = Object.keys(TRIP_GROUPS) as TripGroup[];

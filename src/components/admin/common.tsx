@@ -14,10 +14,11 @@ export interface Me {
   canViewDocs: boolean;
 }
 
-export async function call<T = any>(url: string, body?: unknown): Promise<{ ok: boolean; status: number; data: T }> {
+/** `ownLoader`: the page shows its own loader, so the shared "saving" one is left out. */
+export async function call<T = any>(url: string, body?: unknown, ownLoader = false): Promise<{ ok: boolean; status: number; data: T }> {
   const send = () =>
     fetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const res = await (body === undefined ? send() : trackSave(send));
+  const res = await (body === undefined || ownLoader ? send() : trackSave(send));
   return { ok: res.ok, status: res.status, data: (await res.json().catch(() => ({}))) as T };
 }
 
@@ -94,3 +95,9 @@ export const fmtMs = (ms: number) => {
   const m = Math.max(0, Math.floor(ms / 60000));
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 };
+
+/** Red: a new booking still needs a driver. Green: a driver is assigned. */
+export function BookingDot({ status }: { status: string }) {
+  if (status !== "new" && status !== "assigned") return null;
+  return <span className={status === "new" ? "dot" : "dot free"} aria-hidden="true" />;
+}

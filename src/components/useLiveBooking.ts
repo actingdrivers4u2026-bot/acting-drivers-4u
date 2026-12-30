@@ -5,15 +5,15 @@ import { useEffect, useState } from "react";
 export type LiveState = "live" | "upcoming" | null;
 interface Item { status: string; start_date: string; end_date: string | null }
 
-/** Whether the customer has a trip running now ("live") or one still to come ("upcoming"). Checked every minute. */
-export function useLiveBooking(on: boolean, path: string): LiveState {
+/** Whether there is a trip running now ("live") or one still to come ("upcoming"), from the given list. Checked every minute. */
+export function useLiveBooking(on: boolean, path: string, url = "/api/me/bookings?group=active&limit=20"): LiveState {
   const [state, setState] = useState<LiveState>(null);
   useEffect(() => {
     if (!on) return setState(null);
     let alive = true;
     const check = async () => {
       if (document.hidden) return;
-      const r = await fetch("/api/me/bookings?limit=20", { cache: "no-store" }).catch(() => null);
+      const r = await fetch(url, { cache: "no-store" }).catch(() => null);
       if (!r?.ok || !alive) return;
       const { items } = (await r.json()) as { items: Item[] };
       // a day of slack, so a booking does not drop off while its last day is still going on somewhere
@@ -33,6 +33,6 @@ export function useLiveBooking(on: boolean, path: string): LiveState {
       clearInterval(id);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [on, path]);
+  }, [on, path, url]);
   return state;
 }

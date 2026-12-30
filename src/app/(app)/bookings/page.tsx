@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useApp } from "@/components/AppProvider";
-import { Row } from "@/components/ui";
+import { useNative } from "@/lib/native";
+import { Empty, Row } from "@/components/ui";
 import { kindKey, toKey } from "@/lib/render";
 import { ListEnd, ListSkeleton, usePaged } from "@/components/usePaged";
 
@@ -25,9 +27,11 @@ const STATUS: Record<string, string> = {
 
 export default function Bookings() {
   const { tr, bookings, user } = useApp();
+  const native = useNative();
   const { t } = tr;
   const mobile = user?.mobile;
-  const list = usePaged<Item>(user ? "/api/me/bookings" : null, mobile ?? "");
+  const [group, setGroup] = useState<"active" | "done" | "cancelled">("active");
+  const list = usePaged<Item>(user ? `/api/me/bookings?group=${group}` : null, mobile ?? "");
   const items = list.items;
   const nodb = !!list.data.nodb;
 
@@ -42,11 +46,19 @@ export default function Bookings() {
           <Link className="btn" href="/login?next=/bookings">{t("loginBtn")}</Link>
         </div>
       )}
+      {user && !nodb && (
+        <div className="seg">
+          {([["active", "trActive"], ["done", "statusCompleted"], ["cancelled", "statusCancelled"]] as const).map(([g, key]) => (
+            <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}>{t(key)}</button>
+          ))}
+        </div>
+      )}
       {(user === undefined || (user && !items && !list.error)) && <ListSkeleton />}
       {user && list.error && <p className="hint err">{t("bkLoadErr")}</p>}
       {user &&
         items?.map((b) => (
           <div className="card" key={b.ref}>
+            {b.status === "ongoing" && <span className="livetag">LIVE</span>}
             <h2>{t(kindKey(b.kind))}</h2>
             <Row label={t("bkRef")} value={b.ref} />
             <Row label={t("bkStatus")} value={t(STATUS[b.status] ?? "statusNew")} />
@@ -61,7 +73,15 @@ export default function Bookings() {
           </div>
         ))}
       <ListEnd list={list} />
-      {user && items?.length === 0 && local.length === 0 && <p className="hint">{t("bkEmpty")}</p>}
+      {user && items?.length === 0 && local.length === 0 && (
+        <Empty
+          icon={group === "active" ? "🗓️" : group === "done" ? "🏁" : "🚫"}
+          title={t(group === "active" ? "bkNoneTitle" : group === "done" ? "bkDoneNoneTitle" : "bkCancNoneTitle")}
+          text={t(group === "active" ? "bkNoneText" : group === "done" ? "bkDoneNoneText" : "bkCancNoneText")}
+        >
+          {group === "active" && <Link className="btn" href={native === false ? "/home" : "/"}>{t("bkBookNow")}</Link>}
+        </Empty>
+      )}
       {local.map((b) => (
           <div className="card" key={b.ref}>
             <h2>{t(kindKey(b.kind))}</h2>
@@ -76,7 +96,7 @@ export default function Bookings() {
             <Link className="btn alt" href={`/booking/${b.ref}?t=${b.token}`}>{t("bkTitle")}</Link>
           </div>
       ))}
-      <p className="hint">{t("bkNote")}</p>
+      {!!(items?.length || local.length) && <p className="hint">{t("bkNote")}</p>}
     </div>
   );
 }

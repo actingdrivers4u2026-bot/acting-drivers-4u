@@ -37,6 +37,7 @@ export default function DriverTripCard({ b, fee }: { b: DriverTripSummary; fee?:
   const early = !!b.canStartAt && Date.now() < Date.parse(b.canStartAt);
   return (
     <div className="card">
+      {b.status === "ongoing" && <span className="livetag">LIVE</span>}
       <Row label={`${b.ref} · ${t(kindKey(b.kind))}`} value={t(STATUS[b.status] ?? "statusNew")} />
       <Row label={tr.date(b.start_date) + ", " + tr.time(b.start_time.slice(0, 5))} value={tr.money(b.final_total ?? b.total)} />
       <Row label={b.pickup} value={b.drop_location} />

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppProvider";
+import { Empty } from "@/components/ui";
 import DriverTripCard, { type DriverTripSummary, type TripFee } from "@/components/DriverTripCard";
 import { ListEnd, ListSkeleton, usePaged } from "@/components/usePaged";
 
@@ -44,7 +45,13 @@ export default function DriverTrips() {
       </div>
       {list.error && <p className="hint err">{t("tripErr")}</p>}
       {!list.items && !list.error && <ListSkeleton />}
-      {list.items?.length === 0 && <p className="hint">{t("trNone")}</p>}
+      {list.items?.length === 0 && (
+        <Empty
+          icon={group === "active" ? "🗓️" : group === "completed" ? "🏁" : "🚫"}
+          title={t(group === "active" ? "trNoneActive" : group === "completed" ? "bkDoneNoneTitle" : "trNoneCancelled")}
+          text={t(group === "active" ? "drvNoTrips" : group === "completed" ? "trNoneDoneText" : "trNoneCancelledText")}
+        />
+      )}
       {list.items?.map((b) => <DriverTripCard key={b.ref} b={b} fee={fees[b.ref]} />)}
       <ListEnd list={list} />
     </div>

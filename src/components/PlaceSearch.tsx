@@ -40,14 +40,16 @@ function useLift(open: boolean) {
 }
 
 /**
- * After a choice: clear the "pick from the list" rule first (the new value is not on the input yet), so leaving
- * the box does not show that message, then leave it, which closes the keyboard.
+ * After a choice: leave the box, which closes the keyboard. Done a moment later, when the chosen value is on the input;
+ * done at once, the form would still see the old empty box and say "required".
  */
 function settle(input: HTMLInputElement | null) {
   if (!input) return;
-  input.setCustomValidity("");
-  input.closest("label")?.removeAttribute("data-err");
-  input.blur();
+  setTimeout(() => {
+    input.setCustomValidity("");
+    input.closest("label")?.removeAttribute("data-err");
+    input.blur();
+  }, 0);
 }
 
 /** The ✕ inside a filled box. */

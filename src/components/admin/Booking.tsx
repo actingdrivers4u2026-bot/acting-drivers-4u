@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
 import { useApp } from "../AppProvider";
@@ -8,8 +9,8 @@ import { customerMessage, driverMessage, waLink, type WaLang } from "@/lib/waMes
 import { FLAG_AT } from "@/lib/cancelWatch";
 import { customerWaUrl } from "@/lib/render";
 import { contactHours } from "@/lib/cancelWatch";
-import { AdminGuard, call, fmtMs, STATUS_LABEL, when } from "./common";
-import { PageLoader } from "@/components/Loader";
+import { AdminGuard, BookingDot, call, fmtMs, STATUS_LABEL, when } from "./common";
+import { BusyOverlay, PageLoader } from "@/components/Loader";
 
 interface Driver {
   duty: "trip" | "upcoming" | null;
@@ -19,7 +20,7 @@ interface Driver {
   cancels: { count: number; asked: number } | null;
   about: { rating: number | null; trips: number; cancelPct: number };
   dues: { due: number; trips: number; blocked: boolean };
-  licenceExpired?: boolean; licence_expiry?: string | null; near: { level: "distance" | "pincode" | "city" | "district" | "other"; km: number | null }; fit: { district: boolean; woman: boolean; hill: boolean; gear: boolean };
+  near: { level: "distance" | "pincode" | "city" | "district" | "other"; km: number | null }; fit: { district: boolean; woman: boolean; hill: boolean; gear: boolean };
 }
 interface Detail {
   requested: { id: number; name: string; available: boolean; why: string } | null;
@@ -44,11 +45,14 @@ function View({ refId }: { refId: string }) {
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [removing, setRemoving] = useState(false);
-  // a choice that needs a yes first: a man for a woman-driver request, or a driver past the commission limit
+  // every assignment waits for a yes; it also says so when it is a man for a woman-driver request, or past the commission limit
   const [ask, setAsk] = useState<{ id: number; name: string; due: number; man: boolean } | null>(null);
   const [justAssigned, setJustAssigned] = useState(false);
   const [waLang, setWaLang] = useState<WaLang>("en");
   const [otherNo, setOtherNo] = useState("");
+  const [shown, setShown] = useState(5); // the best drivers come first; five at a time
+  // the loader stays until the screen shows the new state, not just until the save is done
+  const [working, setWorking] = useState("");
 
   const load = useCallback(async () => {
     const r = await call<Detail>(`/api/admin/bookings/${refId}`);
@@ -63,23 +67,31 @@ function View({ refId }: { refId: string }) {
 
   const assign = async (driverId: number, override = false, manOk = false) => {
     setMsg("");
-    const r = await call<{ error?: string; driver?: { name: string; mobile: string } }>(`/api/admin/bookings/${refId}/assign`, { driverId, override, manOk });
+    setWorking("Assigning the driver...");
+    const r = await call<{ error?: string; driver?: { name: string; mobile: string } }>(`/api/admin/bookings/${refId}/assign`, { driverId, override, manOk }, true);
     if (r.ok && r.data.driver) setJustAssigned(true);
     else setMsg("Could not assign: " + (r.data.error ?? r.status));
-    load();
+    await load().catch(() => undefined);
+    setWorking("");
+    // the list is far down the page, so bring the new driver's card into view
+    if (r.ok) setTimeout(() => document.getElementById("assigned-driver")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
   };
   const removeDriver = async () => {
     setRemoving(false);
     setMsg("");
-    const r = await call<{ error?: string }>(`/api/admin/bookings/${refId}/assign`, { remove: true });
+    setWorking("Removing the driver...");
+    const r = await call<{ error?: string }>(`/api/admin/bookings/${refId}/assign`, { remove: true }, true);
     if (r.ok) setJustAssigned(false);
     else setMsg("Could not remove: " + (r.data.error ?? r.status));
-    load();
+    await load().catch(() => undefined);
+    setWorking("");
   };
   const cancel = async () => {
-    const r = await call<{ error?: string }>(`/api/admin/bookings/${refId}/cancel`, { reason });
+    setWorking("Cancelling the booking...");
+    const r = await call<{ error?: string }>(`/api/admin/bookings/${refId}/cancel`, { reason }, true);
     if (r.ok) { setCancelling(false); setReason(""); } else setMsg("Could not cancel: " + (r.data.error ?? r.status));
-    load();
+    await load().catch(() => undefined);
+    setWorking("");
   };
   // Messages are built from the booking as it is now, so they are right after a driver change too.
   const waBooking = b.driver
@@ -88,14 +100,14 @@ function View({ refId }: { refId: string }) {
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
   const cc = cfg.business.countryCode;
   const open = b.status === "new" || b.status === "assigned";
-  const womanFree = d.drivers.some((x) => x.fit.woman && !x.conflict && !x.licenceExpired && !x.dues.blocked);
   // Empty = WhatsApp asks who to send to. A half typed number must not open anything.
   const otherOk = otherNo === "" || /^[6-9]\d{9}$/.test(otherNo);
 
   return (
     <>
+      <BusyOverlay show={!!working} text={working} />
       <div className="card">
-        <h2>{b.ref} · {STATUS_LABEL[b.status]}</h2>
+        <h2><BookingDot status={b.status} />{b.ref} · {STATUS_LABEL[b.status]}</h2>
         <Row label="District" value={b.district ?? "-"} />
         <Row label="Type" value={`${b.kind}, ${b.tripType}, ${b.pref === "Woman" ? "woman driver" : "any driver"}`} />
         <Row label="When" value={b.date + (b.endDate && b.endDate !== b.date ? " to " + b.endDate : "") + " " + b.time} />
@@ -119,14 +131,31 @@ function View({ refId }: { refId: string }) {
         <Row label="Car insurance" value={b.insuredAt ? "Customer confirmed, " + when(b.insuredAt) : "Not recorded"} />
         {b.quote?.lines ? <Breakup lines={b.quote.lines} total={b.total} totalKey="approx" /> : <Row label="Estimate" value={"₹" + b.total} />}
         {b.cancelReason && <Row label="Cancelled" value={b.cancelReason} />}
-        {b.driver && <Row label="Driver" value={`${b.driver.name} · ${b.driver.mobile}`} />}
-        {b.driver && b.status === "assigned" && (
-          <>
-            <button className="btn alt" type="button" onClick={() => document.getElementById("pick-driver")?.scrollIntoView({ behavior: "smooth" })}>Change driver</button>
-            <button className="btn danger" type="button" onClick={() => setRemoving(true)}>Remove driver</button>
-          </>
-        )}
       </div>
+
+      {/* the driver on this trip, with what can be done about them */}
+      {b.driver && (
+        <div className="card drvcard" id="assigned-driver">
+          <h2>{b.status === "completed" ? "Driver of this trip" : b.status === "cancelled" ? "Driver who was assigned" : "Assigned driver"}</h2>
+          <div className="phead">
+            <span className="pavatar" aria-hidden="true">{b.driver.name.trim().charAt(0).toUpperCase()}</span>
+            <div>
+              <strong>{b.driver.name}</strong>
+              <p className="hint">{b.driver.mobile}</p>
+            </div>
+          </div>
+          <div className="ppair">
+            <a className="btn alt" href={`tel:+91${b.driver.mobile}`}>📞 Call</a>
+            <Link className="btn alt" href={`/admin/driver/${b.driver.id}`}>👤 Profile</Link>
+          </div>
+          {b.status === "assigned" && (
+            <div className="ppair">
+              <button className="btn alt" type="button" onClick={() => document.getElementById("pick-driver")?.scrollIntoView({ behavior: "smooth" })}>Change driver</button>
+              <button className="btn danger" type="button" onClick={() => setRemoving(true)}>Remove driver</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {removing && b.driver && (
         <div className="busy done" role="alertdialog" aria-modal="true" aria-label="Remove driver" onKeyDown={(e) => e.key === "Escape" && setRemoving(false)}>
@@ -144,10 +173,12 @@ function View({ refId }: { refId: string }) {
       {ask && (
         <div className="busy done" role="alertdialog" aria-modal="true" aria-label="Confirm assigning" onKeyDown={(e) => e.key === "Escape" && setAsk(null)}>
           <div>
-            <span className="okmark warn" aria-hidden="true">!</span>
-            <b>{ask.man ? "Assign a man driver?" : "Commission limit reached"}</b>
-            {ask.man && <p className="hint">The customer asked for a woman driver and none is free. Call the customer first, and assign {ask.name} only if they agree.</p>}
-            {ask.due > 0 && <p className="hint">{ask.name} has not paid ₹{ask.due} commission.<br />The limit is reached.<br />Assign the trip anyway?</p>}
+            <span className={ask.man || ask.due ? "okmark warn" : "okmark"} aria-hidden="true">{ask.man || ask.due ? "!" : "✓"}</span>
+            <b>{ask.man ? "Assign a man driver?" : ask.due ? "Commission limit reached" : b.driver ? "Change the driver?" : "Assign this driver?"}</b>
+            <p className="refchip">{d.drivers.find((x) => x.id === ask.id)?.mobile}<strong>{ask.name}</strong></p>
+            <p className="hint">{b.ref} · {b.date} {b.time}<br />{b.driver ? `${b.driver.name} is taken off this trip and told.` : "The customer and the driver are told."}</p>
+            {ask.man && <p className="hint err">The customer asked for a woman driver and none is free. Call the customer first, and assign only if they agree.</p>}
+            {ask.due > 0 && <p className="hint err">{ask.name} has not paid ₹{ask.due} commission.<br />The limit is reached.</p>}
             <button className="btn" type="button" onClick={() => { const c = ask; setAsk(null); void assign(c.id, !!c.due, c.man); }}>{ask.man ? "Customer agreed, assign" : "Yes, assign"}</button>
             <button className="btn alt" type="button" autoFocus onClick={() => setAsk(null)}>Cancel</button>
           </div>
@@ -195,21 +226,18 @@ function View({ refId }: { refId: string }) {
               ⭐ Customer asked for <b>{d.requested.name}</b> (driven them before).{" "}
               {d.requested.available ? "Free at that time." : `Cannot be assigned: ${d.requested.why}. Pick another driver and tell the customer.`}
               {d.requested.available && d.requested.id !== b.driver?.id && (
-                <button className="btn" type="button" onClick={() => assign(d.requested!.id)}>Assign {d.requested.name} (asked by customer)</button>
+                <button className="btn" type="button" onClick={() => setAsk({ id: d.requested!.id, name: d.requested!.name, due: 0, man: false })}>Assign {d.requested.name} (asked by customer)</button>
               )}
             </p>
           )}
           <p className="hint">Best first: free, matching, near, then rating, few cancellations and a fair share of trips. Green = matches this booking.</p>
-          {b.driver && d.drivers.every((x) => x.id === b.driver?.id) && (
-            <p className="hint err">There is no other approved driver to change to. Approve one on the Drivers page.</p>
+          {d.drivers.length === 0 && (
+            <p className="hint err">No driver can take this trip: all are busy at that time, or their licence does not cover it. Ask the customer to change the time, or cancel below.</p>
           )}
-          {d.drivers.every((x) => x.conflict || x.id === b.driver?.id) && (
-            <p className="hint err">No free driver for this time. Ask the customer to change the time, or cancel below.</p>
-          )}
-          {(d.totalDrivers ?? 0) > d.drivers.length && <p className="hint">Showing the best {d.drivers.length} of {d.totalDrivers} approved drivers, nearest first.</p>}
-          {d.drivers.map((x) => (
+          {d.drivers.length > 0 && <p className="hint">Showing the best {Math.min(shown, d.drivers.length)} of {d.totalDrivers ?? d.drivers.length} drivers who can take it.</p>}
+          {d.drivers.slice(0, shown).map((x) => (
             <div key={x.id} style={{ marginBottom: 14 }}>
-              <Row label={x.name + (x.id === b.driver?.id ? " (current)" : "")} value={x.mobile} />
+              <Row label={x.name} value={x.mobile} />
               <DutyDot duty={x.duty} />
               <p className="hint" style={{ margin: "0 0 6px" }}>{[x.district, x.city].filter(Boolean).join(", ")}{x.experience_years != null ? ` · ${x.experience_years} yrs` : ""}</p>
               <p className="hint" style={{ margin: "0 0 6px" }}>
@@ -232,23 +260,15 @@ function View({ refId }: { refId: string }) {
                   ⚠️ {x.cancels.count} trip(s) cancelled after assigning.{x.cancels.asked ? " A customer said this driver asked them to cancel." : ""}
                 </p>
               )}
-              {x.conflict && (
-                <p className="hint err" style={{ margin: "4px 0" }}>
-                  {x.conflict.reason === "ongoing" ? `On a trip now (${x.conflict.ref}).` : `Already has booking ${x.conflict.ref} at that time.`}<br />Cannot be assigned.
-                </p>
-              )}
-              {x.licenceExpired && <p className="hint err" style={{ margin: "4px 0" }}>Driving licence expired{x.licence_expiry ? ` (valid until ${x.licence_expiry})` : ""}.<br />Cannot be assigned.</p>}
-              {!x.fit.woman && <p className="hint err" style={{ margin: "4px 0" }}>Customer asked for a woman driver.<br />{womanFree ? "A woman driver is free." : "No woman driver is free."}</p>}
-              <button
-                className="btn alt" type="button"
-                // a man can be picked for a woman-driver request only when no woman is free
-                disabled={x.id === b.driver?.id || !!x.conflict || !!x.licenceExpired || (!x.fit.woman && womanFree)}
-                onClick={() => (x.fit.woman && !x.dues.blocked ? void assign(x.id) : setAsk({ id: x.id, name: x.name, due: x.dues.blocked ? x.dues.due : 0, man: !x.fit.woman }))}
-              >
+              {!x.fit.woman && <p className="hint err" style={{ margin: "4px 0" }}>Customer asked for a woman driver.<br />No woman driver is free.</p>}
+              <button className="btn alt" type="button" onClick={() => setAsk({ id: x.id, name: x.name, due: x.dues.blocked ? x.dues.due : 0, man: !x.fit.woman })}>
                 Assign {x.name}
               </button>
             </div>
           ))}
+          {shown < d.drivers.length && (
+            <button className="btn alt" type="button" onClick={() => setShown((n) => n + 5)}>Load more ({d.drivers.length - shown} left)</button>
+          )}
         </div>
       )}
 

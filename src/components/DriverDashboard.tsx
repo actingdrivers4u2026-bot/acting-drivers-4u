@@ -7,7 +7,7 @@ import type { Summary } from "@/lib/rating";
 import type { driverStats } from "@/lib/driverStats";
 import BackToCustomer from "./BackToCustomer";
 import { useApp } from "./AppProvider";
-import { Row, Verified } from "./ui";
+import { Empty, Row, Verified } from "./ui";
 import DriverTripCard, { type DriverTripSummary } from "./DriverTripCard";
 import { PageLoader } from "@/components/Loader";
 
@@ -29,11 +29,13 @@ export default function DriverDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    // A rejection reason is shown together with the admin's messages.
-    fetch("/api/driver/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((m) => setNotes([...(m?.reason ? [{ message: m.reason as string }] : []), ...(m?.notes ?? [])]))
-      .catch(() => undefined);
+    // The admin's messages are shown only until the driver is approved. A rejection reason is shown with them.
+    if (user.driverStatus !== "approved") {
+      fetch("/api/driver/me", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((m) => setNotes([...(m?.reason ? [{ message: m.reason as string }] : []), ...(m?.notes ?? [])]))
+        .catch(() => undefined);
+    }
     if (user.driverStatus && user.driverStatus !== "approved") return;
     fetch("/api/driver/bookings", { cache: "no-store" })
       .then(async (r) => {
@@ -99,6 +101,8 @@ export default function DriverDashboard() {
     : [];
   return (
     <div className="wrap">
+      {/* one trip only: the running one, else the next by date (the list comes in that order). The rest are on My trips. */}
+      {d.trips[0] ? <DriverTripCard b={d.trips[0]} /> : <Empty icon="🗓️" title={t("trNoneActive")} text={t("drvNoTrips")} />}
       <div className="card">
         <div className="headrow">
           <h2>{t("stMonth")}</h2>
@@ -140,9 +144,6 @@ export default function DriverDashboard() {
         </div>
       )}
 
-      {/* only what still needs doing; the full history is on the trips page */}
-      {d.trips.map((b) => <DriverTripCard key={b.ref} b={b} />)}
-      {d.trips.length === 0 && <p className="hint">{t("drvNoTrips")}</p>}
       <Link className="btn alt" href="/driver/trips" style={{ marginBottom: 14 }}>{t("drvTrips")}</Link>
 
       {d.comments.length > 0 && (

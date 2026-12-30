@@ -43,7 +43,7 @@ const TABS: [string, string, string][] = [
 /** Admins and registered drivers are not offered the customer pages (approved or not, for drivers). */
 const DRIVER_TABS: [string, string, string][] = [
   ["/driver", "🚗", "tabDash"],
-  ["/driver/trips", "🎫", "drvTrips"],
+  ["/driver/trips", "🛣️", "drvTrips"],
   ["/package", "₹", "tabPackage"],
   ["/profile", "👤", "tabProfile"],
 ];
@@ -75,6 +75,9 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
   const tabs = admin ? ADMIN_TABS : !driverOnly ? TABS.map((x): [string, string, string] => (x[0] === "/" ? [home, x[1], x[2]] : x)) : DRIVER_TABS.filter((x) => user?.isDriver || x[0] !== "/driver/trips").map((x): [string, string, string] => (x[0] === "/driver" ? [home, x[1], x[2]] : x));
   // not on the website home page, which has no tabs
   const live = useLiveBooking(!!user && !admin && !driverOnly && (path !== "/" || native === true), path);
+  // the same badge for a driver, on My trips
+  const duty = useLiveBooking(!!user?.isDriver && driverOnly, path, "/api/driver/history?dot=1");
+  const badge: Record<string, typeof live> = { "/bookings": live, "/driver/trips": duty };
   const active = (href: string) => path === href || (href === "/admin" && path.startsWith("/admin/"));
   const next = langs[(langs.indexOf(lang) + 1) % langs.length];
   const subKey = sub ?? subFor(path) ?? "tag";
@@ -108,7 +111,7 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={active(href) ? "on" : undefined}>
               <i>
                 {icon}
-                {href === "/bookings" && live && <em className={live}>{live === "live" ? "LIVE" : ""}</em>}
+                {badge[href] && <em className={badge[href]!}>{badge[href] === "live" ? "LIVE" : ""}</em>}
               </i>
               <span>{tr.t(key)}</span>
             </Link>

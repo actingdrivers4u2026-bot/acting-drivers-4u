@@ -8,5 +8,6 @@ export async function GET(req: Request) {
   if (!s) return NextResponse.json({ error: "NOT_LOGGED_IN" }, { status: 401 });
   if (!dbEnabled()) return NextResponse.json({ items: [], more: false, nodb: true });
   const page = pageParams(req);
-  return NextResponse.json(paged(await listBookings(s.mobile, page), page.limit), { headers: { "Cache-Control": "no-store" } });
+  const g = new URL(req.url).searchParams.get("group");
+  return NextResponse.json(paged(await listBookings(s.mobile, page, g === "active" || g === "done" || g === "cancelled" ? g : undefined), page.limit), { headers: { "Cache-Control": "no-store" } });
 }

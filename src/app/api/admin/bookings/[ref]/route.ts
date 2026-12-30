@@ -18,7 +18,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   // Same answer for "does not exist" and "not your district".
   if (!b || !inScope(a, b.district)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   const canAssign = b.status === "new" || b.status === "assigned";
-  const drivers = canAssign ? await candidateDrivers(a, await getPricing(), { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours }) : [];
+  const cfg = await getPricing();
+  const drivers = canAssign ? await candidateDrivers(a, cfg, { ref: b.ref, status: b.status, kind: b.kind, start_date: b.start_date, start_time: b.start_time, end_date: b.end_date, hours: b.hours }) : [];
   // Positions come from the area named in the address, so older bookings and drivers are covered too.
   // only places with a known position help here; only the districts of this booking and these drivers are loaded
   const wanted = [...new Set([b.district, ...drivers.map((d) => d.district)].filter((x): x is string => !!x))];
@@ -43,7 +44,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   const pid = (b as { preferred_driver_id?: number | null }).preferred_driver_id ?? null;
   const asked = pid ? drivers.find((d) => d.id === pid) : undefined;
   // Worked out once per driver, then sorted (see lib/assign). Only the best 100 go to the screen, so it stays quick with thousands of drivers.
-  const today = todayLocal(await getPricing());
+  const today = todayLocal(cfg);
   const rows = drivers.map((d) => {
     const cancels = d.cancels?.count ?? 0;
     const about = {
@@ -54,7 +55,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
     const expired = licenceExpired((d as { licence_expiry?: string | null }).licence_expiry, today, b.end_date ?? b.start_date);
     return { ...d, fit: fitOf(d, near(d)), near: near(d), requested: d.id === pid, about, licenceExpired: expired };
   });
-  const best = rankDrivers(rows, (d) => ({ ...d, cancels: d.cancels?.count ?? 0, closeness: closeness(d.near) })).slice(0, 100);
+  // Only drivers who can take the trip are listed (all loaded ones are approved): licence good for the trip, free at that
+  // time, and not the one already on it.
+  const free = rows.filter((d) => !d.licenceExpired && !d.conflict && d.id !== b.driver_id);
+  // A man for a woman-driver request is offered only when no woman who is within the commission limit is free.
+  // Drivers past the limit are listed too, after the others; assigning one asks for a confirmation.
+  const women = free.filter((d) => d.fit.woman);
+  const suited = women.some((d) => !d.dues.blocked) ? women : free;
+  const best = rankDrivers(suited, (d) => ({ ...d, cancels: d.cancels?.count ?? 0, closeness: closeness(d.near) })).slice(0, 100);
   const requested = pid
     ? {
         id: pid,
@@ -63,6 +71,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
         why: !asked ? "not available to assign (not approved or not in your area)" : licenceExpired((asked as { licence_expiry?: string | null }).licence_expiry, today, b.end_date ?? b.start_date) ? "licence expired" : asked.conflict ? (asked.conflict.reason === "ongoing" ? `on a trip now (${asked.conflict.ref})` : `has booking ${asked.conflict.ref} at that time`) : asked.dues.blocked ? `has unpaid commission of ₹${asked.dues.due}` : b.driver_pref === "Woman" && !asked.is_woman ? "customer wants a woman driver" : "",
       }
     : null;
+  const [events, rating] = await Promise.all([listEvents(ref), b.status === "completed" ? getRatingFull(b.id) : null]);
   return NextResponse.json(
     {
       requested,
@@ -73,10 +82,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
         cancelReason: b.cancel_reason, driver: b.drivers ? { id: b.drivers.id, name: b.drivers.name, mobile: b.drivers.mobile } : null,
         live: tripView(b),
       },
-      events: await listEvents(ref),
-      rating: b.status === "completed" ? await getRatingFull(b.id) : null,
+      events,
+      rating,
       drivers: best,
-      totalDrivers: drivers.length,
+      totalDrivers: suited.length,
     },
     { headers: { "Cache-Control": "no-store" } },
   );
