@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPricing } from "@/lib/config";
 import { requireOwnBooking } from "@/lib/driverAuth";
 import { earliestTripStartMs, scheduledStartMs } from "@/lib/trip";
-import { contactFromMs, contactOpen } from "@/lib/cancelWatch";
+import { contactFromMs, contactHours, contactOpen } from "@/lib/cancelWatch";
 import { todayLocal } from "@/lib/time";
 import { tripView } from "@/lib/tripView";
 
@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
   const { b } = o;
   const cfg = await getPricing();
   const canStart = earliestTripStartMs(cfg, b.start_date, b.start_time.slice(0, 5));
-  const contactFrom = contactFromMs(scheduledStartMs(cfg, b.start_date, b.start_time.slice(0, 5)), canStart);
+  const contactFrom = contactFromMs(scheduledStartMs(cfg, b.start_date, b.start_time.slice(0, 5)), canStart, contactHours(cfg.trip));
   return NextResponse.json(
     {
       ref: b.ref,
@@ -29,7 +29,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       car: b.car_model,
       gear: b.gear,
       vehicleNo: b.vehicle_no ?? null,
-      customer: { name: b.name, mobile: contactOpen(b.status, contactFrom, Date.now()) ? b.mobile : null },
+      // the driver picks up whoever travels; the person who booked is shown too
+      customer: { name: b.rider_name ?? b.name, mobile: contactOpen(b.status, contactFrom, Date.now()) ? (b.rider_mobile ?? b.mobile) : null },
+      bookedBy: b.rider_mobile ? { name: b.name, mobile: contactOpen(b.status, contactFrom, Date.now()) ? b.mobile : null } : null,
       contactFrom: new Date(contactFrom).toISOString(),
       total: b.total,
       estimate: b.quote?.lines ?? [],

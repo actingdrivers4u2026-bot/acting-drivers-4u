@@ -1,3 +1,4 @@
+import { contactHours } from "./cancelWatch.ts";
 import type { PricingConfig, Params } from "./pricing/engine";
 
 export type Dict = Record<string, string | string[]>;
@@ -53,7 +54,11 @@ export function makeTranslator(cfg: PricingConfig, dicts: Dicts, lang: string): 
   const mins = Math.round(cfg.leadHours * 60);
   const [leadKey, leadN] = !mins || mins % 60 ? ["leadMin", mins] : [mins === 60 ? "leadHour" : "leadHours", mins / 60];
   const leadText = String(dict[leadKey] ?? en[leadKey] ?? "{x}").replace("{x}", String(leadN));
+  // the same wording for how long before the trip the driver sees the number
+  const cMins = Math.round(contactHours(cfg.trip) * 60);
+  const [cKey, cN] = cMins % 60 ? ["leadMin", cMins] : [cMins === 60 ? "leadHour" : "leadHours", cMins / 60];
   const globals: Record<string, string> = {
+    contact: String(dict[cKey] ?? en[cKey] ?? "{x}").replace("{x}", String(cN)),
     rate1: money(s1.rate), up1: String(s1.upToHours),
     rate2: money(s2.rate), up2: String(s2.upToHours),
     night: money(cfg.night.perHour), minH: String(minH), maxH: String(maxH),

@@ -58,6 +58,7 @@
     "hoursPct": 100
   },
   "trip": {
-    "startEarlyHours": 1
+    "startEarlyHours": 1,
+    "contactHours": 1
   }
 }

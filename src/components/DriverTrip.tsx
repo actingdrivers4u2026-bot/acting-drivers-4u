@@ -28,6 +28,7 @@ interface View {
   gear: string;
   vehicleNo: string | null;
   customer: { name: string; mobile: string | null };
+  bookedBy: { name: string; mobile: string | null } | null;
   driverLanguages: string[];
   total: number;
   /** price breakup of the estimate */
@@ -170,6 +171,12 @@ export default function DriverTrip({ refId }: { refId: string }) {
           <a className="btn alt" href={`tel:+91${v.customer.mobile}`}>{v.customer.mobile}</a>
         ) : (
           v.status === "assigned" && <p className="hint">{t("drvNumberLater")}</p>
+        )}
+        {v.bookedBy && (
+          <>
+            <Row label={t("bookedBy")} value={v.bookedBy.name} />
+            {v.status !== "cancelled" && v.bookedBy.mobile && <a className="btn alt" href={`tel:+91${v.bookedBy.mobile}`}>{v.bookedBy.mobile}</a>}
+          </>
         )}
       </div>
 

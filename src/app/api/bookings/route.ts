@@ -54,6 +54,8 @@ export async function POST(req: Request) {
       ref,
       name: v.name,
       mobile: v.mobile,
+      // only sent when used, so an ordinary booking does not need the new columns
+      ...(v.forOther ? { rider_name: v.riderName, rider_mobile: v.riderMobile } : {}),
       car_model: v.car,
       gear: v.gear,
       kind: v.kind,

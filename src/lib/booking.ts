@@ -2,6 +2,14 @@ import { quote, validateQuoteInput, type PricingConfig, type Quote } from "./pri
 import { isBeforeEarliest, SAVE_GRACE_MIN } from "./time.ts";
 import type { Trip } from "./render";
 
+/** A typed or picked phone number as 10 digits: spaces, +91 and a leading 0 are dropped. */
+export function cleanPhone(v: string): string {
+  let d = v.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return d.slice(0, 10);
+}
+
 export interface BookingRequest extends Trip {
   lang: string;
   accepted: boolean;
@@ -35,6 +43,7 @@ export function parseBooking(cfg: PricingConfig, body: unknown, nowMs: number = 
     to: clean(b.to, 120),
     name: clean(b.name, 60),
     mobile: clean(b.mobile, 10),
+    ...(b.forOther === true ? { forOther: true, riderName: clean(b.riderName, 60), riderMobile: clean(b.riderMobile, 10) } : {}),
     car: clean(b.car, 60),
     gear: b.gear === "Automatic" ? "Automatic" : "Manual",
     lang: clean(b.lang, 5) || "en",
@@ -43,6 +52,7 @@ export function parseBooking(cfg: PricingConfig, body: unknown, nowMs: number = 
   if (!v.accepted) return { ok: false, error: "TERMS_NOT_ACCEPTED" };
   if (v.name.length < 2) return { ok: false, error: "INVALID_NAME" };
   if (!/^[6-9]\d{9}$/.test(v.mobile)) return { ok: false, error: "INVALID_MOBILE" };
+  if (v.forOther && ((v.riderName ?? "").length < 2 || !/^[6-9]\d{9}$/.test(v.riderMobile ?? ""))) return { ok: false, error: "INVALID_RIDER" };
   if (districts && !districts.includes(v.district)) return { ok: false, error: "INVALID_DISTRICT" };
   if (v.from.length < 2 || v.to.length < 2) return { ok: false, error: "INVALID_LOCATION" };
   if (v.car.length < 2) return { ok: false, error: "INVALID_CAR" };

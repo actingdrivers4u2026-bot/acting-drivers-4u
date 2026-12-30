@@ -1,4 +1,5 @@
 // WhatsApp messages the admin sends after a driver is assigned. The admin taps a button, WhatsApp opens with the text ready, and the admin presses Send.
+import { hoursText } from "./cancelWatch.ts";
 
 export interface WaBooking {
   ref: string;
@@ -16,6 +17,10 @@ export interface WaBooking {
   total: number;
   customer: { name: string; mobile: string };
   driver: { name: string; mobile: string };
+  /** hours before the trip when the driver sees the number */
+  contactHours?: number;
+  /** who travels, when booked for somebody else */
+  rider?: { name: string; mobile: string } | null;
 }
 
 export type WaLang = "en" | "ta";
@@ -107,8 +112,9 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
       `வணக்கம் ${b.driver.name}, ActingDrivers4U 🚗`,
       `உங்களுக்கு புதிய டிரிப் ஒதுக்கப்பட்டுள்ளது: ${b.ref}`,
       ``,
-      `👤 வாடிக்கையாளர்: ${b.customer.name}`,
-      `📞 வாடிக்கையாளர் எண் பயணத்துக்கு 1 மணி நேரம் முன் ஆப்பில் தெரியும்.`,
+      `👤 வாடிக்கையாளர்: ${b.rider?.name ?? b.customer.name}`,
+      ...(b.rider ? [`🧾 புக் செய்தவர்: ${b.customer.name}`] : []),
+      `📞 வாடிக்கையாளர் எண் பயணத்துக்கு ${hoursText(b.contactHours ?? 1, "ta")} முன் ஆப்பில் தெரியும்.`,
       ``,
       `🗓 ${when(lang, b.date, b.time)}`,
       ...back(lang, b),
@@ -126,8 +132,9 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
     `Hello ${b.driver.name}, ActingDrivers4U 🚗`,
     `A new trip is assigned to you: ${b.ref}`,
     ``,
-    `👤 Customer: ${b.customer.name}`,
-    `📞 The customer's number shows in the app 1 hour before the trip.`,
+    `👤 Customer: ${b.rider?.name ?? b.customer.name}`,
+    ...(b.rider ? [`🧾 Booked by: ${b.customer.name}`] : []),
+    `📞 The customer's number shows in the app ${hoursText(b.contactHours ?? 1)} before the trip.`,
     ``,
     `🗓 ${when(lang, b.date, b.time)}`,
     ...back(lang, b),

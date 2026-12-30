@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseBooking } from "./booking.ts";
+import { parseBooking, cleanPhone } from "./booking.ts";
 import { makeTranslator, type Dicts } from "./i18n.ts";
 import { whatsappText, summaryRows } from "./render.ts";
 import type { PricingConfig } from "./pricing/engine.ts";
@@ -77,4 +77,10 @@ test("summary rows exist for multi-day trips in tamil", () => {
   const rows = summaryRows(makeTranslator(cfg, dicts, "ta"), r.value, r.quote);
   assert.ok(rows.length >= 10);
   for (const [, v] of rows) assert.doesNotMatch(v, /\{\w+\}/);
+});
+
+test("a picked phone number is reduced to 10 digits", () => {
+  assert.equal(cleanPhone("+91 98765 43210"), "9876543210");
+  assert.equal(cleanPhone("098765-43210"), "9876543210");
+  assert.equal(cleanPhone("9123456789"), "9123456789");
 });

@@ -9,6 +9,12 @@ export function Verified({ label }: { label: string }) {
   return <span className="verified"><i aria-hidden="true">✓</i>{label}</span>;
 }
 
+/** Red = a trip is running. Green = a trip is coming up. The word is shown too, not the colour alone. */
+export function DutyDot({ duty }: { duty: "trip" | "upcoming" | null }) {
+  if (!duty) return null;
+  return <span className="duty"><span className={duty === "upcoming" ? "dot free" : "dot"} aria-hidden="true" />{duty === "trip" ? "On a trip" : "Upcoming trip"}</span>;
+}
+
 export function Row({ label, value, sum }: { label: string; value: string; sum?: boolean }) {
   return (
     <div className={sum ? "row sum" : "row"}>

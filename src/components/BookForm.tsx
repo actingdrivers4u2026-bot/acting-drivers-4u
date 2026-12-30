@@ -7,6 +7,8 @@ import { dayCount, maxHourlyHours, quote, validateQuoteInput, type PackageKind, 
 import { earliestStart, FORM_GRACE_MIN, isBeforeEarliest } from "@/lib/time";
 import { kindKey, toKey, type Trip } from "@/lib/render";
 import { useApp } from "./AppProvider";
+import { cleanPhone } from "@/lib/booking";
+import { canPickContact, pickContact } from "@/lib/contacts";
 import BreakupModal from "./BreakupModal";
 import { Row, Verified } from "./ui";
 import CarPicker from "./CarPicker";
@@ -35,6 +37,12 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
   const [modal, setModal] = useState(false);
   const [tried, setTried] = useState(false);
   const set = (p: Partial<Trip>) => setF((s) => ({ ...s, ...p }));
+  const [contacts, setContacts] = useState(false);
+  useEffect(() => setContacts(canPickContact()), []);
+  const fromContacts = async () => {
+    const c = await pickContact();
+    if (c) set({ riderName: c.name.slice(0, 60), riderMobile: cleanPhone(c.mobile) });
+  };
   const earliest = useMemo(() => earliestStart(cfg), [cfg]);
 
   // Fill date/time on the client only, so server and client HTML agree.
@@ -164,11 +172,29 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
 
       <div className="card">
         <h2>{t("you")}</h2>
+        <div className="chips">
+          <Chip on={!f.forOther} onClick={() => set({ forOther: false })}>{t("forMe")}</Chip>
+          <Chip on={!!f.forOther} onClick={() => set({ forOther: true })}>{t("forOther")}</Chip>
+        </div>
         <Row label={t("name")} value={user?.name ?? ""} />
         <Row label={t("mobile")} value={user?.mobile ?? ""} />
         <p className="hint">
           <Link href="/profile">{t("tabProfile")}</Link>
         </p>
+        {f.forOther && (
+          <>
+            <p className="hint">{t("riderHint")}</p>
+            {contacts && <button type="button" className="btn alt" onClick={fromContacts}>📇 {t("pickContact")}</button>}
+            <label>
+              <span>{t("riderName")}</span>
+              <input required minLength={2} maxLength={60} value={f.riderName ?? ""} onChange={(e) => set({ riderName: e.target.value })} />
+            </label>
+            <label>
+              <span>{t("riderMobile")}</span>
+              <input required type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" value={f.riderMobile ?? ""} onChange={(e) => set({ riderMobile: cleanPhone(e.target.value) })} />
+            </label>
+          </>
+        )}
       </div>
 
       <div className="card">

@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
 import { useApp } from "../AppProvider";
-import { Breakup, Row } from "../ui";
+import { Breakup, DutyDot, Row } from "../ui";
 import { customerMessage, driverMessage, waLink, type WaLang } from "@/lib/waMessages";
 import { FLAG_AT } from "@/lib/cancelWatch";
 import { customerWaUrl } from "@/lib/render";
+import { contactHours } from "@/lib/cancelWatch";
 import { AdminGuard, call, fmtMs, STATUS_LABEL, when } from "./common";
 import { PageLoader } from "@/components/Loader";
 
 interface Driver {
+  duty: "trip" | "upcoming" | null;
   id: number; name: string; mobile: string; district: string | null; city: string | null; is_woman: boolean; hill_experienced: boolean;
   experience_years: number | null; conflict: { ref: string; status: string; reason: "ongoing" | "overlap" } | null;
   requested?: boolean;
@@ -23,7 +25,7 @@ interface Detail {
   requested: { id: number; name: string; available: boolean; why: string } | null;
   booking: {
     ref: string; status: string; kind: string; tripType: string; pref: string; district: string | null; date: string; time: string; endDate: string | null; hours: number | null;
-    from: string; to: string; customer: { name: string; mobile: string }; car: string; gear: string; vehicleNo: string | null; papersAt: string | null; insuranceExpiry: string | null; insurer: string | null; policyNo: string | null; insuredAt: string | null; total: number; cancelReason: string | null;
+    from: string; to: string; customer: { name: string; mobile: string }; rider: { name: string; mobile: string } | null; car: string; gear: string; vehicleNo: string | null; papersAt: string | null; insuranceExpiry: string | null; insurer: string | null; policyNo: string | null; insuredAt: string | null; total: number; cancelReason: string | null;
     driver: { id: number; name: string; mobile: string } | null;
     quote?: { returnTime?: string; lines?: Line[] };
     live: { state: string; startedAt: string | null; elapsedMs: number; serverNow: number; final: { total: number; lines: unknown[]; paid: boolean; paidMethod: string | null } | null };
@@ -81,7 +83,7 @@ function View({ refId }: { refId: string }) {
   };
   // Messages are built from the booking as it is now, so they are right after a driver change too.
   const waBooking = b.driver
-    ? { ref: b.ref, kind: b.kind, tripType: b.tripType, date: b.date, time: b.time, endDate: b.endDate, returnTime: b.quote?.returnTime, hours: b.hours, from: b.from, to: b.to, car: b.car, gear: b.gear, total: b.total, customer: b.customer, driver: b.driver }
+    ? { ref: b.ref, kind: b.kind, tripType: b.tripType, date: b.date, time: b.time, endDate: b.endDate, returnTime: b.quote?.returnTime, hours: b.hours, from: b.from, to: b.to, car: b.car, gear: b.gear, total: b.total, customer: b.customer, rider: b.rider, driver: b.driver, contactHours: contactHours(cfg.trip) }
     : null;
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
   const cc = cfg.business.countryCode;
@@ -102,6 +104,12 @@ function View({ refId }: { refId: string }) {
         <Row label={b.tripType === "Round" ? "Destination" : "Drop"} value={b.to} />
         <Row label="Customer" value={b.customer.name} />
         <a className="btn alt" href={`tel:+91${b.customer.mobile}`}>{b.customer.mobile}</a>
+        {b.rider && (
+          <>
+            <Row label="Travelling (booked for them)" value={b.rider.name} />
+            <a className="btn alt" href={`tel:+91${b.rider.mobile}`}>{b.rider.mobile}</a>
+          </>
+        )}
         <Row label="Car" value={`${b.car}, ${b.gear}`} />
         {b.vehicleNo && <Row label="Vehicle number" value={b.vehicleNo} />}
         {b.papersAt && <Row label="RC and insurance" value={"Driver checked, " + when(b.papersAt)} />}
@@ -202,6 +210,7 @@ function View({ refId }: { refId: string }) {
           {d.drivers.map((x) => (
             <div key={x.id} style={{ marginBottom: 14 }}>
               <Row label={x.name + (x.id === b.driver?.id ? " (current)" : "")} value={x.mobile} />
+              <DutyDot duty={x.duty} />
               <p className="hint" style={{ margin: "0 0 6px" }}>{[x.district, x.city].filter(Boolean).join(", ")}{x.experience_years != null ? ` · ${x.experience_years} yrs` : ""}</p>
               <p className="hint" style={{ margin: "0 0 6px" }}>
                 {x.about.rating === null ? "No rating yet" : `⭐ ${x.about.rating}`} · {x.about.trips ? `${x.about.trips} trips` : "New driver"}{x.about.cancelPct ? ` · ${x.about.cancelPct}% cancel` : ""}

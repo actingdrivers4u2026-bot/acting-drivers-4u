@@ -33,6 +33,8 @@ export function mergePricing(current: PricingConfig, input: unknown): { ok: true
   if (!isNum(i.leadHours, 0, 72)) return bad("INVALID_LEAD");
   if (!isNum(i.cancel?.freeBeforeHours, 0, 72) || !isNum(i.cancel?.fee, 0, 100000)) return bad("INVALID_CANCEL");
   if (!(i.trip?.startEarlyHours === -1 || isNum(i.trip?.startEarlyHours, 0, 24))) return bad("INVALID_TRIP");
+  const contact = i.trip.contactHours ?? current.trip?.contactHours ?? 1;
+  if (!isNum(contact, 0.5, 24)) return bad("INVALID_TRIP");
   const p = (o: { price: number; hours: number; extraHourRate: number }) => ({ price: o.price, hours: o.hours, extraHourRate: o.extraHourRate });
   return {
     ok: true,
@@ -47,7 +49,7 @@ export function mergePricing(current: PricingConfig, input: unknown): { ok: true
       billing: { stepMinutes: i.billing.stepMinutes, graceMinutes: grace },
       leadHours: i.leadHours,
       cancel: { freeBeforeHours: i.cancel.freeBeforeHours, fee: i.cancel.fee },
-      trip: { startEarlyHours: i.trip.startEarlyHours },
+      trip: { startEarlyHours: i.trip.startEarlyHours, contactHours: contact },
     },
   };
 }

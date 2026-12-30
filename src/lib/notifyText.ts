@@ -1,6 +1,8 @@
 // Texts of the notifications. Pure functions, so they are easy to test and to translate.
 // Each returns a title and a body in the language of the person who receives it.
 
+import { hoursText } from "./cancelWatch.ts";
+
 export type NLang = "en" | "ta";
 export type NKind =
   | "booking_new" | "driver_assigned" | "driver_changed" | "driver_removed" | "booking_cancelled"
@@ -40,6 +42,8 @@ export interface NInput {
   reason?: string;
   status?: string;
   who?: "customer" | "admin";
+  /** hours before the trip when the driver sees the number */
+  contactHours?: number;
   /** Name of the driver the customer asked for, if any. */
   requested?: string;
   /** For driver_assigned: the customer asked for this driver and got them, or asked for someone else who was not free. */
@@ -95,8 +99,8 @@ export function notifyText(kind: NKind, lang: NLang, i: NInput): NText {
           ? { title: "உங்கள் பயணம் நெருங்கிவிட்டது 🎒", body: `${when} பிக்அப்: ${b!.from}. டிரைவர்: ${i.driverName}. பை, தேவையான பொருட்கள், கார் சாவி, RC, காப்பீடு எல்லாம் தயாராக வைத்துக்கொள்ளுங்கள். இனிய, பாதுகாப்பான பயணம் அமையட்டும்! 😊` }
           : { title: "Your trip is coming up 🎒", body: `Pickup ${when} at ${b!.from}. Driver: ${i.driverName}. Pack your things and keep the car key, RC and insurance ready. Have a happy and safe journey! 😊` };
       return ta
-        ? { title: "பயணத்துக்கு தயாரா? 🚗", body: `${when} பிக்அப்: ${b!.from}. லைசென்ஸ் எடுத்துக்கொண்டு சரியான நேரத்தில் செல்லுங்கள். வாடிக்கையாளர் எண் பயணத்துக்கு 1 மணி நேரம் முன் தெரியும். பாதுகாப்பாக ஓட்டுங்கள், இனிய பயணம்! 👍` }
-        : { title: "Ready for your trip? 🚗", body: `Pickup ${when} at ${b!.from}. Carry your licence and reach on time. The customer's number shows 1 hour before. Drive safe and have a great trip! 👍` };
+        ? { title: "பயணத்துக்கு தயாரா? 🚗", body: `${when} பிக்அப்: ${b!.from}. லைசென்ஸ் எடுத்துக்கொண்டு சரியான நேரத்தில் செல்லுங்கள். வாடிக்கையாளர் எண் பயணத்துக்கு ${hoursText(i.contactHours ?? 1, "ta")} முன் தெரியும். பாதுகாப்பாக ஓட்டுங்கள், இனிய பயணம்! 👍` }
+        : { title: "Ready for your trip? 🚗", body: `Pickup ${when} at ${b!.from}. Carry your licence and reach on time. The customer's number shows ${hoursText(i.contactHours ?? 1)} before. Drive safe and have a great trip! 👍` };
     case "driver_review":
       return ta
         ? { title: "புதிய டிரைவர் பதிவு", body: `${i.driverName} சரிபார்ப்புக்கு காத்திருக்கிறார்.` }

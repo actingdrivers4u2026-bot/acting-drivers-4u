@@ -38,7 +38,8 @@ export interface PricingConfig {
   cancel: { freeBeforeHours: number; fee: number };
   extras: ExtraField[];
   /** Live trip tracking. startEarlyHours: how early the driver may press Start. */
-  trip?: { startEarlyHours?: number };
+  /** contactHours: how long before the trip the driver sees the customer's number */
+  trip?: { startEarlyHours?: number; contactHours?: number };
 }
 
 export type PackageKind = "Hourly" | "Day" | "Hill";

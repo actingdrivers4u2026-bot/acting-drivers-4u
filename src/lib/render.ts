@@ -18,6 +18,10 @@ export interface Trip {
   to: string;
   name: string;
   mobile: string;
+  /** Booked for somebody else: who travels. `name` and `mobile` stay the person who booked. */
+  forOther?: boolean;
+  riderName?: string;
+  riderMobile?: string;
   car: string;
   gear: "Manual" | "Automatic";
   /** A driver from an earlier trip that the customer asks for. The name is only for showing. */
@@ -60,6 +64,7 @@ export function summaryRows(tr: Translator, r: Trip, q: Quote): [string, string]
     ...(r.preferredDriverId && r.preferredDriverName ? ([[t("reqDriver"), r.preferredDriverName]] as [string, string][]) : []),
     [t("name"), r.name],
     [t("mobile"), r.mobile],
+    ...(r.forOther && r.riderName && r.riderMobile ? ([[t("riderName"), r.riderName], [t("riderMobile"), r.riderMobile]] as [string, string][]) : []),
     [t("car"), `${r.car}, ${t(r.gear === "Manual" ? "manual" : "auto")}`],
   );
   return rows;

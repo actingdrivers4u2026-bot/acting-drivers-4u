@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cancelRecords, contactFromMs, contactOpen, DRIVER_ASKED, onWatch } from "./cancelWatch.ts";
+import { cancelRecords, contactFromMs, contactHours, contactOpen, DRIVER_ASKED, hoursText, onWatch } from "./cancelWatch.ts";
 
 const reasons = JSON.parse(readFileSync(new URL("../data/i18n/en.json", import.meta.url), "utf8")).cancelReasons as string[];
 const row = (driver_id: number, cancel_reason: string, user_mobile = "9000000001") => ({ driver_id, cancel_reason, user_mobile });
@@ -25,3 +25,13 @@ test("the number is shown an hour before, or from when the trip may be started",
   assert.equal(contactOpen("ongoing", start, 0), true);
   assert.equal(contactOpen("completed", start, start + 1), false);
 });
+
+test("the admin's time for showing the number", () => {
+  const start = Date.parse("2027-01-10T10:00:00Z");
+  assert.equal(contactFromMs(start, start, 3), start - 3 * 3600000);
+  assert.equal(contactHours({ contactHours: 0.5, startEarlyHours: 1 }), 1);
+  assert.equal(contactHours({ contactHours: 4 }), 4);
+  assert.equal(hoursText(0.5), "30 minutes");
+  assert.equal(hoursText(2), "2 hours");
+});
+

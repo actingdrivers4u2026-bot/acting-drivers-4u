@@ -21,11 +21,11 @@ function Field({ label, hint, value, onChange }: { label: string; hint?: string;
 }
 
 /** A time span kept in hours, picked from a list. A value saved earlier that is not in the list stays selectable. */
-function Duration({ label, value, onChange, anyTime }: { label: string; value: string; onChange: (v: string) => void; anyTime?: boolean }) {
+function Duration({ label, value, onChange, anyTime, min = 0 }: { label: string; value: string; onChange: (v: string) => void; anyTime?: boolean; min?: number }) {
   return (
     <label><span>{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {[...new Set([0, 0.5, 1, 1.5, 2, 3, 4, 6, 12, 24, Number(value)])].filter((h) => h >= 0).sort((x, y) => x - y).map((h) => (
+        {[...new Set([0, 0.5, 1, 1.5, 2, 3, 4, 6, 12, 24, Number(value)])].filter((h) => h >= min).sort((x, y) => x - y).map((h) => (
           <option key={h} value={String(h)}>{h < 1 ? `${Math.round(h * 60)} minutes` : h === 1 ? "1 hour" : `${h} hours`}</option>
         ))}
         {anyTime && <option value="-1">Any time</option>}
@@ -53,7 +53,7 @@ function Rates() {
         minHours: p.hourly.minHours, dayPrice: p.fullDay.price, dayHours: p.fullDay.hours, dayExtra: p.fullDay.extraHourRate,
         hillPrice: p.hillStation.price, hillHours: p.hillStation.hours, hillExtra: p.hillStation.extraHourRate,
         night: p.night.perHour, nightFrom: p.night.startHour, nightTo: p.night.endHour, fare: p.returnFare.perHour,
-        step: p.billing.stepMinutes, grace: p.billing.graceMinutes ?? 15, share: p.returnFare.hoursPct ?? 100, lead: p.leadHours, cancelHours: p.cancel.freeBeforeHours, cancelFee: p.cancel.fee, early: p.trip?.startEarlyHours ?? 1,
+        step: p.billing.stepMinutes, grace: p.billing.graceMinutes ?? 15, share: p.returnFare.hoursPct ?? 100, lead: p.leadHours, cancelHours: p.cancel.freeBeforeHours, cancelFee: p.cancel.fee, early: p.trip?.startEarlyHours ?? 1, contact: p.trip?.contactHours ?? 1,
       };
       p.slabs.forEach((s: any, i: number) => { o[`s${i}h`] = s.upToHours; o[`s${i}r`] = s.rate; });
       const form = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]));
@@ -76,7 +76,7 @@ function Rates() {
       hillStation: { price: n("hillPrice"), hours: n("hillHours"), extraHourRate: n("hillExtra") },
       night: { perHour: n("night"), startHour: n("nightFrom"), endHour: n("nightTo") },
       returnFare: { perHour: n("fare"), hoursPct: n("share") }, billing: { stepMinutes: n("step"), graceMinutes: n("grace") }, leadHours: n("lead"),
-      cancel: { freeBeforeHours: n("cancelHours"), fee: n("cancelFee") }, trip: { startEarlyHours: n("early") },
+      cancel: { freeBeforeHours: n("cancelHours"), fee: n("cancelFee") }, trip: { startEarlyHours: n("early"), contactHours: n("contact") },
     };
     const r = await call<{ error?: string }>("/api/admin/config", { pricing });
     if (r.ok) {
@@ -152,7 +152,9 @@ function Rates() {
             {[0, 5, 10, 15, 20, 30].map((m) => <option key={m} value={String(m)}>{m} minutes</option>)}
           </select></label>
         <Duration label="Driver can start the trip this early" anyTime value={f.early} onChange={set("early")} />
-        {saveRow("rules", ["lead", "cancelHours", "cancelFee", "step", "grace", "early"])}
+        <Duration label="Driver sees the customer's number this long before the trip" min={0.5} value={f.contact} onChange={set("contact")} />
+        <p className="hint">If the driver can start the trip earlier than this, the number shows from that earlier time.</p>
+        {saveRow("rules", ["lead", "cancelHours", "cancelFee", "step", "grace", "early", "contact"])}
       </div>
     </>
   );

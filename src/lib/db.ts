@@ -40,6 +40,9 @@ export async function getSetting<T>(name: string): Promise<T | null> {
 
 export interface BookingRow {
   preferred_driver_id?: number | null;
+  /** who travels, when booked for somebody else */
+  rider_name?: string | null;
+  rider_mobile?: string | null;
   ref: string;
   name: string;
   mobile: string;

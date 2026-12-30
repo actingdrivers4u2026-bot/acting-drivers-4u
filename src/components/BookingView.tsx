@@ -13,6 +13,7 @@ import type { Line } from "@/lib/pricing/engine";
 import { BusyOverlay, PageLoader } from "@/components/Loader";
 
 interface View {
+  rider: { name: string | null; mobile: string } | null;
   ref: string;
   status: "new" | "assigned" | "ongoing" | "cancelled" | "completed";
   live: TripLive;
@@ -169,6 +170,7 @@ export default function BookingView({ refId, token }: { refId: string; token: st
         {v.quote.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.quote.returnTime)}`} />}
         <Row label={t("pickup")} value={v.from} />
         <Row label={t(toKey(v.tripType))} value={v.to} />
+        {v.rider && <Row label={t("riderName")} value={`${v.rider.name} · ${v.rider.mobile}`} />}
         <Row label={t("approx")} value={tr.money(v.total)} />
       </div>
 

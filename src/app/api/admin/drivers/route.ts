@@ -1,6 +1,9 @@
 import { paged, pageParams } from "@/lib/page";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
+import { getPricing } from "@/lib/config";
+import { dutyStates } from "@/lib/duty";
+import { todayLocal } from "@/lib/time";
 import { listDrivers, listNotRegistered, listWatchDrivers, listDueDrivers } from "@/lib/adminDb";
 
 export async function GET(req: Request) {
@@ -14,5 +17,8 @@ export async function GET(req: Request) {
   const drivers = p.get("status") === "not_registered"
     ? await listNotRegistered(a, page)
     : await listDrivers(a, { status: p.get("status") ?? undefined, district: p.get("district") ?? undefined }, page);
-  return NextResponse.json(paged(drivers, page.limit), { headers: { "Cache-Control": "no-store" } });
+  // the dot means something only for drivers who can take trips
+  const duty = p.get("status") === "approved" ? await dutyStates(todayLocal(await getPricing())) : null;
+  const shown = duty ? drivers.map((d) => ({ ...d, duty: duty(d.id) })) : drivers;
+  return NextResponse.json(paged(shown, page.limit), { headers: { "Cache-Control": "no-store" } });
 }

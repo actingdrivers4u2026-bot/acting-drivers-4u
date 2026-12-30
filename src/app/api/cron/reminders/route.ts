@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { dbEnabled, rest } from "@/lib/db";
+import { contactHours } from "@/lib/cancelWatch";
+import { getPricing } from "@/lib/config";
 import { customerLang, driverLang, nBooking, notify, type Job } from "@/lib/notify";
 import { startsSoon } from "@/lib/notifyText";
 import type { StoredBooking } from "@/lib/db";
@@ -21,13 +23,14 @@ export async function GET(req: Request) {
   );
   const rows = ((await res.json()) as StoredBooking[]).filter((b) => b.drivers && startsSoon(b.start_date, b.start_time.slice(0, 5), now, WINDOW_MS));
   const jobs: Job[] = [];
+  const contact = contactHours((await getPricing()).trip);
   for (const b of rows) {
     // Claim the booking first, so two overlapping runs cannot send it twice.
     const claim = await rest(`bookings?ref=eq.${b.ref}&reminded_at=is.null`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ reminded_at: new Date(now).toISOString() }) });
     if (((await claim.json()) as unknown[]).length === 0) continue;
     const d = b.drivers!;
     jobs.push({ mobile: b.user_mobile, kind: "trip_reminder", lang: customerLang(b), input: { booking: nBooking(b), driverName: d.name, who: "customer" }, url: `/booking/${b.ref}`, ref: b.ref });
-    jobs.push({ mobile: d.mobile, kind: "trip_reminder", lang: driverLang(d.languages), input: { booking: nBooking(b), who: "admin" }, url: `/driver/trip/${b.ref}`, ref: b.ref });
+    jobs.push({ mobile: d.mobile, kind: "trip_reminder", lang: driverLang(d.languages), input: { booking: nBooking(b), who: "admin", contactHours: contact }, url: `/driver/trip/${b.ref}`, ref: b.ref });
   }
   notify(jobs);
   return NextResponse.json({ ok: true, sent: rows.length });

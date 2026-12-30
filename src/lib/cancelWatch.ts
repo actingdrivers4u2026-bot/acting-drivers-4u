@@ -4,7 +4,20 @@ export const WATCH_AT = 2;
 export const FLAG_AT = 3;
 /** The English cancel reason a customer picks when the driver asked for a direct deal. Same text as in en.json. */
 export const DRIVER_ASKED = "Driver asked me to cancel / come directly";
-const CONTACT_BEFORE_MS = 3600000;
+
+/**
+ * Hours before the trip when the driver sees the number: what the admin set (1 by default),
+ * but never later than the time the driver may already start the trip.
+ */
+export const contactHours = (trip?: { startEarlyHours?: number; contactHours?: number }) => Math.max(trip?.contactHours ?? 1, trip?.startEarlyHours ?? 1);
+
+/** "30 minutes", "1 hour", "2 hours" */
+export function hoursText(hours: number, lang: "en" | "ta" = "en"): string {
+  const mins = Math.round(hours * 60);
+  if (mins % 60) return lang === "ta" ? `${mins} நிமிடம்` : `${mins} minutes`;
+  const h = mins / 60;
+  return lang === "ta" ? `${h} மணி நேரம்` : `${h} hour${h === 1 ? "" : "s"}`;
+}
 
 export interface CancelRow { driver_id: number; cancel_reason: string | null; user_mobile: string | null }
 export interface CancelRecord {
@@ -35,6 +48,6 @@ export function cancelRecords(rows: CancelRow[], reasons: string[]): Map<number,
 
 export const onWatch = (r: CancelRecord) => r.count >= WATCH_AT || r.asked > 0 || r.repeat;
 
-/** From when the driver may see the customer's number: an hour before, or earlier if the trip may already be started. */
-export const contactFromMs = (startMs: number, canStartMs: number) => Math.min(startMs - CONTACT_BEFORE_MS, canStartMs || startMs);
+/** From when the driver may see the customer's number: `hours` before, or earlier if the trip may already be started. */
+export const contactFromMs = (startMs: number, canStartMs: number, hours = 1) => Math.min(startMs - hours * 3600000, canStartMs || startMs);
 export const contactOpen = (status: string, fromMs: number, nowMs: number) => status === "ongoing" || (status === "assigned" && nowMs >= fromMs);

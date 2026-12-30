@@ -348,3 +348,5 @@ h2.sect{margin:22px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
 .ctrip .row.left{border-top:1px dashed var(--line);margin-top:4px;padding-top:8px;font-size:1rem}
 .badge.part{background:#fff1cc;color:#6b4e00}
 .cmform label{display:block;margin-top:14px}.cmform .btn{margin-top:14px}
+.dot{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;background:#d93025}.dot.free{background:#1e9e4a}
+.duty{display:inline-flex;align-items:center;font-size:14px;font-weight:700}

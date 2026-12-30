@@ -41,6 +41,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
     from: b.pickup,
     to: b.drop_location,
     total: b.total,
+    rider: b.rider_mobile ? { name: b.rider_name, mobile: b.rider_mobile } : null,
     quote: b.quote,
     live: tripView(b),
     rated: rated ? rated.overall : null,

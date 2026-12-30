@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Row } from "../ui";
+import { DutyDot, Row } from "../ui";
 import { AdminGuard, STATUS_LABEL } from "./common";
 import { ListEnd, ListSkeleton, usePaged } from "../usePaged";
 
-interface D { id: number; name: string; mobile: string; district: string | null; city: string | null; status: string; is_woman: boolean; hill_experienced: boolean; experience_years: number | null; cancels?: { count: number; asked: number; repeat: boolean }; dues?: { due: number; trips: number; blocked: boolean } }
+interface D { duty?: "trip" | "upcoming" | null; id: number; name: string; mobile: string; district: string | null; city: string | null; status: string; is_woman: boolean; hill_experienced: boolean; experience_years: number | null; cancels?: { count: number; asked: number; repeat: boolean }; dues?: { due: number; trips: number; blocked: boolean } }
 
 function List({ who }: { who: string }) {
   const [status, setStatus] = useState("pending");
@@ -38,6 +38,7 @@ function List({ who }: { who: string }) {
       {!waiting && items?.map((d) => (
         <div className="card" key={d.id}>
           <Row label={d.name} value={d.mobile} />
+          {d.duty && <DutyDot duty={d.duty} />}
           <Row label={[d.district, d.city].filter(Boolean).join(", ") || "No district"} value={d.experience_years != null ? `${d.experience_years} yrs` : "-"} />
           <p className="hint">{d.is_woman ? "Woman driver · " : ""}{d.hill_experienced ? "Hill experience" : ""}</p>
           {d.dues && <p className={d.dues.blocked ? "hint err" : "hint"}>₹{d.dues.due} due ({d.dues.trips} trips){d.dues.blocked && <><br />Limit reached.</>}</p>}
