@@ -22,7 +22,7 @@ type Status =
   | { s: "status"; status: string; notes?: Note[]; profile?: Profile }
   | { s: "nodb" };
 
-const MSG: Record<string, string> = { ALREADY_REGISTERED: "dExists", NO_DB: "dNoDb", NOT_LOGGED_IN: "dNeedLogin", INVALID_FILE: "dErrFile" };
+const MSG: Record<string, string> = { ALREADY_REGISTERED: "dExists", NO_DB: "dNoDb", NOT_LOGGED_IN: "dNeedLogin", INVALID_FILE: "dErrFile", LICENCE_USED: "dLicUsed" };
 
 export default function DriverRegister() {
   const { tr, user, cfg, refreshUser } = useApp();

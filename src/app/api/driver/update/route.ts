@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { adminMobiles, notify } from "@/lib/notify";
 import { getDistricts, getPricing } from "@/lib/config";
 import { MAX_IMAGE_BYTES, parseDriver, sniffImage } from "@/lib/driver";
-import { dbEnabled, deleteDocs, getDriverSelf, patchDriverIf, uploadDoc } from "@/lib/db";
+import { dbEnabled, deleteDocs, getDriverSelf, licenceUsed, patchDriverIf, uploadDoc } from "@/lib/db";
 import { allow } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
@@ -51,6 +51,8 @@ export async function POST(req: Request) {
     await getDistricts(),
   );
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+
+  if (await licenceUsed(parsed.value.licenceNo, me.id)) return NextResponse.json({ error: "LICENCE_USED" }, { status: 409 });
 
   const imgs: Record<string, { bytes: Uint8Array; mime: string; ext: string }> = {};
   for (const k of FILES) {

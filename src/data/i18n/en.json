@@ -366,6 +366,7 @@
   "dErr": "Please check the details and try again.",
   "dErrFile": "Could not use that photo. Please choose a clear photo.",
   "dExists": "You have already registered.",
+  "dLicUsed": "This licence number is already registered. Log in with the mobile number you used then, or call us.",
   "dNoDb": "Driver registration is not switched on yet. Please call us.",
   "dNeedLogin": "Please log in with your mobile number first.",
   "drvExp": "Experience",

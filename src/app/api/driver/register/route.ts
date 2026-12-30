@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { adminMobiles, notify } from "@/lib/notify";
 import { getDistricts, getPricing } from "@/lib/config";
 import { MAX_IMAGE_BYTES, parseDriver, sniffImage } from "@/lib/driver";
-import { dbEnabled, deleteDocs, insertDriver, uploadDoc } from "@/lib/db";
+import { dbEnabled, deleteDocs, insertDriver, licenceUsed, uploadDoc } from "@/lib/db";
 import { allow } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { todayLocal } from "@/lib/time";
@@ -47,6 +47,9 @@ export async function POST(req: Request) {
   );
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
+  // One licence, one driver account: a second mobile number cannot register the same licence.
+  if (await licenceUsed(parsed.value.licenceNo)) return NextResponse.json({ error: "LICENCE_USED" }, { status: 409 });
+
   // Check every image (size, and the real type from its bytes) before anything is stored.
   const imgs: Record<string, { bytes: Uint8Array; mime: string; ext: string }> = {};
   for (const k of FILES) {
@@ -76,9 +79,9 @@ export async function POST(req: Request) {
       experience_years: v.experienceYears, languages: v.languages, gears: v.gears, emergency_mobile: v.emergencyMobile,
       photo_path: paths[0], licence_photo_path: paths[1], thumb_path: thumbPath, consent_at: new Date().toISOString(),
     });
-    if (r === "exists") {
+    if (r !== "created") {
       await deleteDocs(paths);
-      return NextResponse.json({ error: "ALREADY_REGISTERED" }, { status: 409 });
+      return NextResponse.json({ error: r === "licence" ? "LICENCE_USED" : "ALREADY_REGISTERED" }, { status: 409 });
     }
   } catch (e) {
     console.error("driver register failed", e);

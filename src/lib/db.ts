@@ -314,14 +314,21 @@ export interface DriverInsert {
 }
 
 /** Returns "created" or "exists" (a driver with this mobile is already registered). */
-export async function insertDriver(row: DriverInsert): Promise<"created" | "exists"> {
+export async function insertDriver(row: DriverInsert): Promise<"created" | "exists" | "licence"> {
   try {
     await rest("drivers", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ...row, status: "pending" }) });
     return "created";
   } catch (e) {
+    if (/drivers_licence_key/.test(String(e))) return "licence";
     if (/23505|duplicate key/.test(String(e))) return "exists";
     throw e;
   }
+}
+
+/** True when some other driver already has this licence number, whatever their status. `licenceNo` is normalised. */
+export async function licenceUsed(licenceNo: string, ownId?: number): Promise<boolean> {
+  const res = await rest(`drivers?licence_no=eq.${encodeURIComponent(licenceNo)}${ownId ? `&id=neq.${ownId}` : ""}&select=id&limit=1`, { cache: "no-store" });
+  return ((await res.json()) as unknown[]).length > 0;
 }
 
 export async function getDriverStatus(mobile: string): Promise<{ status: string; rejected_reason: string | null } | null> {

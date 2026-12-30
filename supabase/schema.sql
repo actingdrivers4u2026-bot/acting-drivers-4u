@@ -288,3 +288,6 @@ alter default privileges in schema public grant all on sequences to service_role
 -- ===== Part: book a driver for somebody else =====
 alter table bookings add column if not exists rider_name text;
 alter table bookings add column if not exists rider_mobile text;
+
+-- ===== Part: one driving licence, one driver account =====
+create unique index if not exists drivers_licence_key on drivers (licence_no) where licence_no is not null;

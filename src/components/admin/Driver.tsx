@@ -109,7 +109,7 @@ function View({ id }: { id: string }) {
   const set = async (status: string, why?: string) => {
     setMsg("");
     const r = await call<{ error?: string; releasedBookings?: number }>(`/api/admin/drivers/${id}/status`, { status, reason: why });
-    if (!r.ok) setMsg(r.data.error === "TRIP_IN_PROGRESS" ? "This driver is on a trip now. Try again after it is finished." : "Could not update: " + (r.data.error ?? r.status));
+    if (!r.ok) setMsg(r.data.error === "TRIP_IN_PROGRESS" ? "This driver is on a trip now. Try again after it is finished." : r.data.error === "LICENCE_USED" ? "Not approved. Another driver account has the same licence number." : "Could not update: " + (r.data.error ?? r.status));
     else if (r.data.releasedBookings) setMsg(`${r.data.releasedBookings} assigned booking(s) went back to New. Please assign them again.`);
     setAsking("");
     setReason("");
