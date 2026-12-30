@@ -5,7 +5,7 @@ import { requireOwnBooking } from "@/lib/driverAuth";
 import { dayCount } from "@/lib/pricing/engine";
 import { allow } from "@/lib/rateLimit";
 import { userPin } from "@/lib/pinDb";
-import { earliestTripStartMs, finalBill } from "@/lib/trip";
+import { earliestTripStartMs, finalBill, maxBusFare } from "@/lib/trip";
 import { tripView } from "@/lib/tripView";
 import { vehicleNo } from "@/lib/vehicle";
 import { todayLocal } from "@/lib/time";
@@ -58,15 +58,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string; a
     if ((body.busFare !== undefined && busFare === undefined) || (body.extraHours !== undefined && extraHours === undefined)) {
       return NextResponse.json({ error: "INVALID_INPUT" }, { status: 400 });
     }
-    const bill = finalBill(cfg, {
+    const input = {
       kind: b.kind as "Hourly" | "Day" | "Hill",
       trip: b.trip_type as "Round" | "Single",
       startedAtMs: Date.parse(b.trip_started_at),
       finishedAtMs: now,
-      busFare,
       extraHours,
       bookedDays: b.kind !== "Hourly" && b.end_date ? (b.quote?.days ?? dayCount(b.start_date, b.end_date)) : undefined,
-    });
+    };
+    const max = maxBusFare(cfg, input);
+    if (busFare !== undefined && max !== null && busFare > max) return NextResponse.json({ error: "BUS_TOO_HIGH", max }, { status: 400 });
+    const bill = finalBill(cfg, { ...input, busFare });
     if (bill.error) return NextResponse.json({ error: bill.error }, { status: 400 });
     ok = await finishTrip(ref, {
       trip_finished_at: nowIso,

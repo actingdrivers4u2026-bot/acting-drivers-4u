@@ -1,5 +1,6 @@
 "use client";
 
+import TripOverview from "@/components/TripOverview";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
@@ -107,15 +108,18 @@ function View({ refId }: { refId: string }) {
     <>
       <BusyOverlay show={!!working} text={working} />
       <div className="card">
-        <h2><BookingDot status={b.status} />{b.ref} · {STATUS_LABEL[b.status]}</h2>
+        <div className="headrow">
+          <h2><BookingDot status={b.status} />{b.ref}</h2>
+          <span className={b.status === "cancelled" ? "badge no" : "badge"}>{STATUS_LABEL[b.status]}</span>
+        </div>
         <Row label="District" value={b.district ?? "-"} />
         {b.startCode && <Row label="Customer trip PIN" value={b.startCode} />}
-        <Row label="Type" value={`${b.kind}, ${b.tripType}, ${b.pref === "Woman" ? "woman driver" : "any driver"}`} />
-        <Row label="When" value={b.date + (b.endDate && b.endDate !== b.date ? " to " + b.endDate : "") + " " + b.time} />
-        {b.quote?.returnTime && <Row label="Return (approx)" value={(b.endDate ?? b.date) + " " + b.quote.returnTime} />}
-        <Row label="Pickup" value={b.from} />
-        <Row label={b.tripType === "Round" ? "Destination" : "Drop"} value={b.to} />
-        <Row label="Customer" value={b.customer.name} />
+        <Row label="Driver asked for" value={b.pref === "Woman" ? "Woman driver" : "Any driver"} />
+      </div>
+      <TripOverview en kind={b.kind as "Hourly" | "Day" | "Hill"} trip={b.tripType} from={b.from} to={b.to} date={b.date} time={b.time} hours={b.hours} endDate={b.endDate} returnTime={b.quote?.returnTime} />
+      <div className="card">
+        <h2>Customer</h2>
+        <Row label="Name" value={b.customer.name} />
         <a className="btn alt" href={`tel:+91${b.customer.mobile}`}>{b.customer.mobile}</a>
         {b.rider && (
           <>
@@ -123,7 +127,10 @@ function View({ refId }: { refId: string }) {
             <a className="btn alt" href={`tel:+91${b.rider.mobile}`}>{b.rider.mobile}</a>
           </>
         )}
-        <Row label="Car" value={`${b.car}, ${b.gear}`} />
+      </div>
+      <div className="card">
+        <h2>Car and price</h2>
+        <Row label="Car" value={b.car ? `${b.car}, ${b.gear}` : "Not added yet"} />
         {b.vehicleNo && <Row label="Vehicle number" value={b.vehicleNo} />}
         {b.papersAt && <Row label="RC and insurance" value={"Driver checked, " + when(b.papersAt)} />}
         {b.insurer && <Row label="Insurance company" value={b.insurer} />}
@@ -255,7 +262,7 @@ function View({ refId }: { refId: string }) {
               </span>
               <span className={x.fit.woman ? "badge" : "badge no"}>{b.pref === "Woman" ? "Woman driver" : "Driver type"}</span>
               <span className={x.fit.hill ? "badge" : "badge no"}>{b.kind === "Hill" ? "Hill experience" : "Hill"}</span>
-              <span className={x.fit.gear ? "badge" : "badge no"}>{b.gear}</span>
+              {b.car && <span className={x.fit.gear ? "badge" : "badge no"}>{b.gear}</span>}
               {x.cancels && (x.cancels.count >= FLAG_AT || x.cancels.asked > 0) && (
                 <p className="hint err" style={{ margin: "4px 0" }}>
                   ⚠️ {x.cancels.count} trip(s) cancelled after assigning.{x.cancels.asked ? " A customer said this driver asked them to cancel." : ""}

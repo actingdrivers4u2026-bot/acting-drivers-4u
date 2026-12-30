@@ -1,10 +1,10 @@
 "use client";
 
+import TripOverview from "./TripOverview";
 import { phoneDateTime } from "./DriverTripCard";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Line } from "@/lib/pricing/engine";
-import { kindKey, toKey } from "@/lib/render";
 import { SAFETY_TEXT, voiceOrder } from "@/lib/voice";
 import { useApp } from "./AppProvider";
 import { Breakup, Row } from "./ui";
@@ -21,6 +21,7 @@ interface View {
   date: string;
   time: string;
   endDate: string | null;
+  hours: number | null;
   returnTime: string | null;
   from: string;
   to: string;
@@ -35,6 +36,8 @@ interface View {
   estimate: unknown[];
   canStartAt: string;
   needsCode: boolean;
+  /** the most that may be entered as return fare */
+  busMax: number | null;
   today: string;
   trip: TripLive;
 }
@@ -132,7 +135,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
         setMsg(d.error === "TOO_EARLY" ? t("tripTooEarly", { time: phoneDateTime(tr, d.canStartAt) }) : t("tripStale"));
       } else if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setMsg(t(d.error === "WRONG_CODE" ? "startWrong" : d.error === "RATE_LIMITED" ? "startWait" : "tripErr"));
+        setMsg(d.error === "BUS_TOO_HIGH" ? t("busMax", { amount: tr.money(d.max) }) : t(d.error === "WRONG_CODE" ? "startWrong" : d.error === "RATE_LIMITED" ? "startWait" : "tripErr"));
       }
       else {
         setFinishing(false);
@@ -161,14 +164,20 @@ export default function DriverTrip({ refId }: { refId: string }) {
     <div className="wrap">
       <BusyOverlay show={busy} />
       <div className="card">
-        <h2>{v.ref} · {t(kindKey(v.kind))}</h2>
-        <Row label={t("date")} value={tr.date(v.date) + (v.endDate && v.endDate !== v.date ? " - " + tr.date(v.endDate) : "") + ", " + tr.time(v.time)} />
-        {v.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.returnTime)}`} />}
-        <Row label={t("pickup")} value={v.from} />
-        <Row label={t(toKey(v.tripType))} value={v.to} />
-        <Row label={t("ttype")} value={t(v.tripType === "Round" ? "round" : "single")} />
-        <Row label={t("car")} value={`${v.car}, ${t(v.gear === "Manual" ? "manual" : "auto")}`} />
-        {v.vehicleNo && <Row label={t("vehNo")} value={v.vehicleNo} />}
+        <div className="headrow">
+          <h2>{v.ref}</h2>
+          <span className={v.status === "cancelled" ? "badge no" : "badge"}>{t({ assigned: "statusAssigned", ongoing: "statusOngoing", completed: "statusCompleted", cancelled: "statusCancelled" }[v.status] ?? "statusNew")}</span>
+        </div>
+      </div>
+      <TripOverview kind={v.kind} trip={v.tripType} from={v.from} to={v.to} date={v.date} time={v.time} hours={v.hours} endDate={v.endDate} returnTime={v.returnTime} />
+      <div className="card rvline">
+        <i aria-hidden="true">🚗</i>
+        <div>
+          <b>{v.car || t("carNone")}</b>
+          <small>{[v.car && t(v.gear === "Manual" ? "manual" : "auto"), v.vehicleNo].filter(Boolean).join(" · ")}</small>
+        </div>
+      </div>
+      <div className="card">
         <Row label={t("drvCustomer")} value={v.customer.name} />
         {v.status === "cancelled" ? (
           <p className="hint err">{t("statusCancelled")}</p>
@@ -212,13 +221,16 @@ export default function DriverTrip({ refId }: { refId: string }) {
           <p className="timer">{hms(tk.elapsed)}</p>
           {v.tripType === "Single" && (
             <label><span>{t("tripBusFare")} ({tr.money(0).replace(/[\d.,]/g, "")})</span>
-              <input type="number" min={0} inputMode="numeric" value={bus} onChange={(e) => setBus(e.target.value)} /></label>
+              <input type="number" min={0} max={v.busMax ?? undefined} inputMode="numeric" value={bus} onChange={(e) => setBus(e.target.value)} /></label>
+          )}
+          {v.tripType === "Single" && v.busMax !== null && (
+            <p className={Number(bus) > v.busMax ? "hint err" : "hint"}>{t("busMax", { amount: tr.money(v.busMax) })}</p>
           )}
           {multi && (
             <label><span>{t("tripExtraH")}</span>
               <input type="number" min={0} step={0.5} inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} /></label>
           )}
-          <button className="btn danger" type="button" disabled={busy} onClick={() => act("finish", { busFare: bus ? Number(bus) : undefined, extraHours: extra ? Number(extra) : undefined })}>{busy ? t("pleaseWait") : t("tripFinish")}</button>
+          <button className="btn danger" type="button" disabled={busy || (v.busMax !== null && Number(bus) > v.busMax)} onClick={() => act("finish", { busFare: bus ? Number(bus) : undefined, extraHours: extra ? Number(extra) : undefined })}>{busy ? t("pleaseWait") : t("tripFinish")}</button>
           <button className="btn alt" type="button" autoFocus disabled={busy} onClick={() => setFinishing(false)}>{t("tripKeep")}</button>
           {msg && <p className="hint err">{msg}</p>}
           </div>

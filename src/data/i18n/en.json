@@ -1,7 +1,7 @@
 {
   "forMe": "Myself",
   "forOther": "Someone else",
-  "riderHint": "Who is travelling? The driver will call this number. The booking stays in your account.",
+  "riderHint": "The driver will call this number. Send them your trip PIN.",
   "pickContact": "Pick from contacts",
   "riderName": "Traveller's name",
   "riderMobile": "Traveller's mobile",
@@ -546,5 +546,13 @@
   "shTitle": "Trip status",
   "shOver": "This trip is over.",
   "bookAgain": "Book again",
-  "pinSame": "Same for every trip. Tell your driver to start."
+  "pinSame": "Same for every trip. Tell your driver to start.",
+  "moreOpt": "More options",
+  "seeRates": "See rates",
+  "contacts": "Contacts",
+  "carLater": "Optional. Tell us your car so we can send a suitable driver.",
+  "carSave": "Save car",
+  "carChange": "Change car",
+  "carNone": "Not added yet",
+  "busMax": "Return fare can be at most {amount}."
 }

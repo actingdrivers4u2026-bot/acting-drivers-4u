@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { tripTimes, finalBill, earliestTripStartMs, scheduledStartMs, fmtDuration, type TripRow } from "./trip.ts";
+import { tripTimes, finalBill, earliestTripStartMs, scheduledStartMs, fmtDuration, type TripRow, maxBusFare } from "./trip.ts";
 import { parseRating, summarize } from "./rating.ts";
 import type { PricingConfig } from "./pricing/engine.ts";
 
@@ -43,6 +43,11 @@ test("single trip uses the real bus fare when given", () => {
   const a = finalBill(cfg, { kind: "Hourly", trip: "Single", startedAtMs: T0, finishedAtMs: T0 + 4 * H, busFare: 180 });
   const b = finalBill(cfg, { kind: "Hourly", trip: "Single", startedAtMs: T0, finishedAtMs: T0 + 4 * H });
   if (!a.error && !b.error) assert.equal(b.total - a.total, 4 * 50 - 180);
+});
+test("the driver's return fare is limited to one and a half times the estimate", () => {
+  const trip = { kind: "Hourly" as const, startedAtMs: T0, finishedAtMs: T0 + 4 * H };
+  assert.equal(maxBusFare(cfg, { ...trip, trip: "Single" }), 300); // 4 h x 50 x 1.5
+  assert.equal(maxBusFare(cfg, { ...trip, trip: "Round" }), null);
 });
 test("start window and duration text", () => {
   assert.equal(scheduledStartMs(cfg, "2027-06-02", "10:00"), T0);

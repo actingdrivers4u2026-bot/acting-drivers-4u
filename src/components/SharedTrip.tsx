@@ -49,7 +49,7 @@ export default function SharedTrip({ refId, k }: { refId: string; k: string }) {
             <Row label={t("date")} value={tr.date(v.trip.date) + ", " + tr.time(v.trip.time)} />
             <Row label={t("pickup")} value={v.trip.from} />
             <Row label={t(toKey(v.trip.tripType))} value={v.trip.to} />
-            <Row label={t("car")} value={v.trip.vehicleNo ? `${v.trip.car}, ${v.trip.vehicleNo}` : v.trip.car} />
+            {(v.trip.car || v.trip.vehicleNo) && <Row label={t("car")} value={[v.trip.car, v.trip.vehicleNo].filter(Boolean).join(", ")} />}
           </>
         )}
         {!v.trip && <p className="hint">{t("shOver")}</p>}

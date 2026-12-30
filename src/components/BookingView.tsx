@@ -1,15 +1,16 @@
 "use client";
 
+import TripOverview from "./TripOverview";
 import SupportEmail from "./SupportEmail";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Quote } from "@/lib/pricing/engine";
-import { kindKey, toKey } from "@/lib/render";
 import { useApp } from "./AppProvider";
 import { Breakup, Row, Verified } from "./ui";
 import Stars from "./Stars";
 import TripSafety from "./TripSafety";
 import BookAgain from "./BookAgain";
+import BookingCar from "./BookingCar";
 import { hms, useTicker, type TripLive } from "./useTicker";
 import type { Line } from "@/lib/pricing/engine";
 import { BusyOverlay, PageLoader } from "@/components/Loader";
@@ -27,8 +28,11 @@ interface View {
   date: string;
   time: string;
   endDate: string | null;
+  hours: number | null;
   from: string;
   to: string;
+  car: string;
+  gear: "Manual" | "Automatic";
   total: number;
   quote: Pick<Quote, "lines" | "notes" | "returnTime">;
   cancelReason: string | null;
@@ -166,17 +170,37 @@ export default function BookingView({ refId, token }: { refId: string; token: st
     <div className="wrap">
       <BusyOverlay show={busy} />
       <div className="card">
-        <h2>{t("bkTitle")}</h2>
-        <Row label={t("bkRef")} value={v.ref} />
-        <Row label={t("bkStatus")} value={t(statusKey)} />
-        <Row label={t("type")} value={t(kindKey(v.kind))} />
-        <Row label={v.kind === "Hourly" ? t("date") : t("dates")} value={tr.date(v.date) + (v.endDate && v.endDate !== v.date ? " - " + tr.date(v.endDate) : "") + ", " + tr.time(v.time)} />
-        {v.quote.returnTime && <Row label={t("returnTime")} value={`${tr.date(v.endDate ?? v.date)}, ${tr.time(v.quote.returnTime)}`} />}
-        <Row label={t("pickup")} value={v.from} />
-        <Row label={t(toKey(v.tripType))} value={v.to} />
-        {v.rider && <Row label={t("riderName")} value={`${v.rider.name} · ${v.rider.mobile}`} />}
-        <Row label={t("approx")} value={tr.money(v.total)} />
+        <div className="headrow">
+          <h2>{v.ref}</h2>
+          <span className={v.status === "cancelled" ? "badge no" : "badge"}>{t(statusKey)}</span>
+        </div>
+        {v.status === "new" && (
+          <>
+            <p className="hint">{t("drvWait")}</p>
+            <button className="btn alt" type="button" onClick={load}>{t("refresh")}</button>
+          </>
+        )}
       </div>
+      <TripOverview kind={v.kind} trip={v.tripType} from={v.from} to={v.to} date={v.date} time={v.time} hours={v.hours} endDate={v.endDate} returnTime={v.quote.returnTime} />
+      {v.rider && (
+        <div className="card rvline">
+          <i aria-hidden="true">👤</i>
+          <div>
+            <b>{v.rider.name}</b>
+            <small>{v.rider.mobile}</small>
+          </div>
+        </div>
+      )}
+      {/* before the trip starts the car has its own card below, where it can be changed */}
+      {v.car && v.status !== "new" && v.status !== "assigned" && (
+        <div className="card rvline">
+          <i aria-hidden="true">🚗</i>
+          <div>
+            <b>{v.car}</b>
+            <small>{t(v.gear === "Manual" ? "manual" : "auto")}</small>
+          </div>
+        </div>
+      )}
 
       {booked && (
         <div className="busy done" role="dialog" aria-modal="true" aria-label={t("bkSuccess")}>
@@ -189,20 +213,8 @@ export default function BookingView({ refId, token }: { refId: string; token: st
           </div>
         </div>
       )}
-      {v.status === "new" && wa && (
-        <div className="card">
-          <p className="hint">{t("bkDoneNote")}</p>
-          <a className="btn" href={wa} target="_blank" rel="noopener noreferrer">{t("bkOpenWa")}</a>
-        </div>
-      )}
 
-      {v.status === "new" && (
-        <div className="card">
-          <h2>{t("drvDetails")}</h2>
-          <p className="hint">{t("drvWait")}</p>
-          <button className="btn alt" type="button" onClick={load}>{t("refresh")}</button>
-        </div>
-      )}
+      {(v.status === "new" || v.status === "assigned") && <BookingCar refId={refId} token={token} car={v.car} gear={v.gear} onSaved={load} />}
 
       <TripSafety refId={refId} code={v.startCode} share={v.share} />
 

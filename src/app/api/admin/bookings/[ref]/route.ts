@@ -38,7 +38,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
     district: d.district === b.district || (n.km ?? Infinity) <= 25,
     woman: b.driver_pref !== "Woman" || d.is_woman,
     hill: b.kind !== "Hill" || d.hill_experienced,
-    gear: !d.gears || d.gears.includes(b.gear),
+    gear: !b.car_model || !d.gears || d.gears.includes(b.gear),
   });
   // Free drivers who match the booking come first, nearest first. A driver who cannot take it goes last.
   // A driver the customer asked for from an earlier trip.

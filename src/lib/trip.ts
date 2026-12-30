@@ -60,6 +60,16 @@ export interface FinalInput {
  * Final bill. Hourly trips are billed on trip time, start to finish.
  * Multi-day and hill trips are billed per calendar day from the real start and finish.
  */
+/**
+ * The most a driver may enter as the return fare: one and a half times the estimate. Null when there is no
+ * estimate to compare with (round trips, multi-day trips, or the rate set to 0).
+ */
+export function maxBusFare(cfg: PricingConfig, i: Omit<FinalInput, "busFare">): number | null {
+  const estimate = finalBill(cfg, i);
+  const line = estimate.error ? undefined : estimate.lines.find((l) => l.key === "bkBus");
+  return line?.amount ? Math.ceil(line.amount * 1.5) : null;
+}
+
 export function finalBill(cfg: PricingConfig, i: FinalInput): ActualResult {
   const startMs = Math.floor(i.startedAtMs / 60000) * 60000;
   const total = Math.max(0, i.finishedAtMs - startMs);

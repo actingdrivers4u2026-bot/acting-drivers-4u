@@ -8,5 +8,5 @@ export default async function BookPage({
 }) {
   const sp = await searchParams;
   const kind: PackageKind = sp.kind === "Day" || sp.kind === "Hill" ? sp.kind : "Hourly";
-  return <BookForm initialKind={kind} initialPref={sp.pref === "Woman" ? "Woman" : "Any"} />;
+  return <BookForm initialKind={kind} initialPref={sp.pref === "Woman" ? "Woman" : "Any"} fromTile={!!sp.kind} />;
 }

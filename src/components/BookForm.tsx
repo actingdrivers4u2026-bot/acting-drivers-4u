@@ -1,18 +1,15 @@
 "use client";
 
+import ReviewBooking from "./ReviewBooking";
 import { trackLead } from "@/lib/trackLead";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { dayCount, maxHourlyHours, quote, validateQuoteInput, type PackageKind, type TripType } from "@/lib/pricing/engine";
 import { earliestStart, FORM_GRACE_MIN, isBeforeEarliest } from "@/lib/time";
 import { kindKey, toKey, type Trip } from "@/lib/render";
 import { useApp } from "./AppProvider";
-import { cleanPhone } from "@/lib/booking";
-import { canPickContact, pickContact } from "@/lib/contacts";
 import BreakupModal from "./BreakupModal";
-import { Row, Verified } from "./ui";
 import CarPicker from "./CarPicker";
+import { Verified } from "./ui";
 import { LocationInput } from "./PlaceSearch";
 import { useFieldErrors } from "./fields";
 
@@ -22,10 +19,9 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   </button>
 );
 
-export default function BookForm({ initialKind, initialPref }: { initialKind: PackageKind; initialPref: "Any" | "Woman" }) {
+export default function BookForm({ initialKind, initialPref, fromTile }: { initialKind: PackageKind; initialPref: "Any" | "Woman"; fromTile?: boolean }) {
   const { cfg, tr, draft, setDraft, user } = useApp();
   const { t } = tr;
-  const router = useRouter();
   const fieldErrors = useFieldErrors();
   const [f, setF] = useState<Trip>(
     () =>
@@ -38,18 +34,14 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
   const [modal, setModal] = useState(false);
   const [tried, setTried] = useState(false);
   const set = (p: Partial<Trip>) => setF((s) => ({ ...s, ...p }));
-  const [contacts, setContacts] = useState(false);
-  useEffect(() => setContacts(canPickContact()), []);
-  const fromContacts = async () => {
-    const c = await pickContact();
-    if (c) set({ riderName: c.name.slice(0, 60), riderMobile: cleanPhone(c.mobile) });
-  };
   const earliest = useMemo(() => earliestStart(cfg), [cfg]);
 
   // Fill date/time on the client only, so server and client HTML agree.
   useEffect(() => {
     if (!f.date) setF((s) => ({ ...s, date: earliest.date, time: earliest.time, endDate: earliest.date }));
     if (!draft) setF((s) => ({ ...s, kind: initialKind, pref: initialPref }));
+    // the woman-driver choice is made on the home screen, so the latest tap there wins over an unfinished form
+    else if (fromTile) setF((s) => ({ ...s, pref: initialPref }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -69,7 +61,12 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
     let live = true;
     fetch("/api/me/drivers", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { drivers: [] }))
-      .then((d: { drivers: typeof prev }) => live && setPrev(d.drivers))
+      .then((d: { drivers: typeof prev; last?: { car: string; gear: Trip["gear"] } | null }) => {
+        if (!live) return;
+        setPrev(d.drivers);
+        // fill the car from the latest booking, unless one is already chosen
+        if (d.last) setF((s) => (s.car ? s : { ...s, car: d.last!.car, gear: d.last!.gear }));
+      })
       .catch(() => undefined);
     return () => { live = false; };
   }, [user]);
@@ -95,15 +92,27 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
   const backTooEarly = day && !!f.endTime && !!f.endDate && f.endDate === f.date && f.endTime <= f.time;
   const header: [string, string][] = [[t("type"), t(kindKey(f.kind))], [t("date"), f.date ? tr.date(f.date) : ""], [t("starttime"), f.time ? tr.time(f.time) : ""]];
 
+  const [review, setReview] = useState(false);
+  useEffect(() => {
+    if (!review) return;
+    const shut = () => setReview(false);
+    window.addEventListener("popstate", shut);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("popstate", shut); document.body.style.overflow = ""; };
+  }, [review]);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setTried(true);
     if (!q || tooSoon) return;
     setDraft(f);
-    router.push("/review");
+    // its own history entry, so the phone's Back button closes the sheet
+    window.history.pushState(null, "");
+    setReview(true);
   };
 
   return (
+    <>
     <form onSubmit={submit} {...fieldErrors} className="wrap">
       <div className="seg">
         {(["Hourly", "Day", "Hill"] as PackageKind[]).map((k) => (
@@ -113,6 +122,21 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
         ))}
       </div>
       {f.kind === "Hill" && <p className="hint" style={{ margin: "-6px 0 12px" }}>{t("hillNote")}</p>}
+
+      <div className="card">
+        <h2>{t("trip")}</h2>
+        <div className="chips">
+          {(["Round", "Single"] as TripType[]).map((x) => (
+            <Chip key={x} on={f.trip === x} onClick={() => set({ trip: x })}>
+              {t(x === "Round" ? "round" : "single")}
+            </Chip>
+          ))}
+        </div>
+        <p className="hint">{t("tnote")}</p>
+        {/* the district comes from the pickup place that is picked */}
+        <LocationInput label={t("pickup")} value={f.from} area={f.area} onChange={(from) => set({ from })} onPlace={(p) => set({ area: p.area, district: p.district })} />
+        <LocationInput label={t(toKey(f.trip))} value={f.to} onChange={(to) => set({ to })} />
+      </div>
 
       <div className="card">
         <h2>{t("when")}</h2>
@@ -163,66 +187,18 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
       </div>
 
       <div className="card">
-        <h2>{t("trip")}</h2>
-        <div className="chips">
-          {(["Round", "Single"] as TripType[]).map((x) => (
-            <Chip key={x} on={f.trip === x} onClick={() => set({ trip: x })}>
-              {t(x === "Round" ? "round" : "single")}
-            </Chip>
-          ))}
-        </div>
-        <p className="hint">{t("tnote")}</p>
-        {/* the district comes from the pickup place that is picked */}
-        <LocationInput label={t("pickup")} value={f.from} area={f.area} onChange={(from) => set({ from })} onPlace={(p) => set({ area: p.area, district: p.district })} />
-        <LocationInput label={t(toKey(f.trip))} value={f.to} onChange={(to) => set({ to })} />
-      </div>
-
-      <div className="card">
-        <h2>{t("you")}</h2>
-        <div className="chips">
-          <Chip on={!f.forOther} onClick={() => set({ forOther: false })}>{t("forMe")}</Chip>
-          <Chip on={!!f.forOther} onClick={() => set({ forOther: true })}>{t("forOther")}</Chip>
-        </div>
-        <Row label={t("name")} value={user?.name ?? ""} />
-        <Row label={t("mobile")} value={user?.mobile ?? ""} />
-        <p className="hint">
-          <Link href="/profile">{t("tabProfile")}</Link>
-        </p>
-        {f.forOther && (
-          <>
-            <p className="hint">{t("riderHint")}</p>
-            {contacts && <button type="button" className="btn alt" onClick={fromContacts}>📇 {t("pickContact")}</button>}
-            <label>
-              <span>{t("riderName")}</span>
-              <input required minLength={2} maxLength={60} value={f.riderName ?? ""} onChange={(e) => set({ riderName: e.target.value })} />
-            </label>
-            <label>
-              <span>{t("riderMobile")}</span>
-              <input required type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" value={f.riderMobile ?? ""} onChange={(e) => set({ riderMobile: cleanPhone(e.target.value) })} />
-            </label>
-          </>
-        )}
-      </div>
-
-      <div className="card">
         <h2>{t("car")}</h2>
-        <CarPicker value={f.car} onChange={(car) => set({ car })} />
-        <label>
-          <span>{t("gear")}</span>
-          <select value={f.gear} onChange={(e) => set({ gear: e.target.value as Trip["gear"] })}>
-            <option value="Manual">{t("manual")}</option>
-            <option value="Automatic">{t("auto")}</option>
-          </select>
-        </label>
-      </div>
-
-      <div className="card">
-        <h2>{t("drv")}</h2>
-        <div className="chips">
-          <Chip on={f.pref === "Any"} onClick={() => set({ pref: "Any" })}>{t("prefAny")}</Chip>
-          <Chip on={f.pref === "Woman"} onClick={() => set({ pref: "Woman" })}>{t("prefWoman")}</Chip>
-        </div>
-        {f.pref === "Woman" && <p className="hint">{t("prefNote")}</p>}
+        {/* not required: it can also be added on the booking page */}
+        <CarPicker value={f.car} onChange={(car) => set({ car })} optional />
+        {f.car && (
+          <div className="chips">
+            {(["Manual", "Automatic"] as const).map((x) => (
+              <Chip key={x} on={f.gear === x} onClick={() => set({ gear: x })}>
+                {t(x === "Manual" ? "manual" : "auto")}
+              </Chip>
+            ))}
+          </div>
+        )}
       </div>
 
       {offered.length > 0 && (
@@ -246,8 +222,12 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
         </div>
       )}
 
-      <div className="card">
-        <h2>{t("tabPackage")}</h2>
+      <details className="card more">
+        <summary>
+          <span>
+            <b>{t("seeRates")}</b>
+          </span>
+        </summary>
         <ul className="fares">
           {[["r1", "⏱️"], ["r2", "⏳"], ["r3", "📅"], ["r4", "🌙"], ["r5", "⛰️"]]
             // the second hourly line only makes sense when there is a second rate
@@ -260,8 +240,8 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
             </li>
           ))}
         </ul>
-        <p className="notice" style={{ margin: "12px 0 0" }}>{t("stayNote")}</p>
-      </div>
+      </details>
+      <p className="notice">{t("stayNote")}</p>
 
       <div className="act">
         <div>
@@ -281,5 +261,18 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
       </div>
       <BreakupModal open={modal} onClose={() => setModal(false)} q={q} header={header} />
     </form>
+    {/* outside the form: its ticks and buttons are not part of it */}
+    {review && (
+      <div className="modal" onClick={(e) => e.target === e.currentTarget && window.history.back()}>
+        <div className="sheet rvsheet" role="dialog" aria-modal="true" aria-label={t("summary")}>
+          <div className="shead">
+            <h2>{t("summary")}</h2>
+            <button type="button" aria-label={t("close")} onClick={() => window.history.back()}>✕</button>
+          </div>
+          <ReviewBooking inSheet />
+        </div>
+      </div>
+    )}
+    </>
   );
 }

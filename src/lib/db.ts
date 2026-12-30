@@ -76,6 +76,20 @@ export async function previousDrivers(mobile: string): Promise<PrevDriver[]> {
   return groupPrevious((await res.json()) as PrevRow[]);
 }
 
+/** The car and gear of the customer's latest booking, to fill the next one. */
+export async function lastCar(mobile: string): Promise<{ car: string; gear: "Manual" | "Automatic" } | null> {
+  if (!dbEnabled()) return null;
+  const res = await rest(`bookings?user_mobile=eq.${encodeURIComponent(mobile)}&car_model=neq.&select=car_model,gear&order=id.desc&limit=1`, { cache: "no-store" });
+  const row = ((await res.json()) as { car_model: string; gear: string }[])[0];
+  return row ? { car: row.car_model, gear: row.gear === "Automatic" ? "Automatic" : "Manual" } : null;
+}
+
+/** False when the trip has started or ended. */
+export async function setCar(ref: string, car: string, gear: "Manual" | "Automatic"): Promise<boolean> {
+  const res = await rest(`bookings?ref=eq.${encodeURIComponent(ref)}&status=in.(new,assigned)`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ car_model: car, gear }) });
+  return ((await res.json()) as unknown[]).length > 0;
+}
+
 export async function insertBooking(row: BookingRow): Promise<boolean> {
   if (!dbEnabled()) return false;
   await rest("bookings", {
@@ -245,6 +259,7 @@ export interface HistoryItem {
   drop_location: string;
   trip_type: string;
   total: number;
+  final_total?: number | null;
 }
 
 export async function listBookings(mobile: string, page = { offset: 0, limit: 50 }, group?: "active" | "done" | "cancelled"): Promise<HistoryItem[]> {
@@ -257,7 +272,7 @@ export async function listBookings(mobile: string, page = { offset: 0, limit: 50
         : "&order=created_at.desc,ref.desc";
   const res = await rest(
     `bookings?user_mobile=eq.${encodeURIComponent(mobile)}${order}&limit=${page.limit + 1}&offset=${page.offset}` +
-      `&select=ref,status,kind,trip_type,start_date,start_time,end_date,pickup,drop_location,total`,
+      `&select=ref,status,kind,trip_type,start_date,start_time,end_date,pickup,drop_location,total,final_total`,
     { cache: "no-store" },
   );
   return (await res.json()) as HistoryItem[];
@@ -417,7 +432,7 @@ export async function listDriverTrips(driverId: number, group: TripGroup, page =
   const first = group === "active" ? "status.desc," : "";
   const res = await rest(
     `bookings?driver_id=eq.${driverId}&status=in.(${TRIP_GROUPS[group]})&order=${first}start_date.${dir},start_time.${dir},ref.${dir}&limit=${page.limit + 1}&offset=${page.offset}` +
-      `&select=ref,status,kind,start_date,start_time,pickup,drop_location,total,final_total,name`,
+      `&select=ref,status,kind,trip_type,start_date,start_time,end_date,pickup,drop_location,total,final_total,name`,
     { cache: "no-store" },
   );
   return (await res.json()) as DriverTripItem[];

@@ -65,7 +65,8 @@ export function summaryRows(tr: Translator, r: Trip, q: Quote): [string, string]
     [t("name"), r.name],
     [t("mobile"), r.mobile],
     ...(r.forOther && r.riderName && r.riderMobile ? ([[t("riderName"), r.riderName], [t("riderMobile"), r.riderMobile]] as [string, string][]) : []),
-    [t("car"), `${r.car}, ${t(r.gear === "Manual" ? "manual" : "auto")}`],
+    // the car is optional while booking
+    ...(r.car ? ([[t("car"), `${r.car}, ${t(r.gear === "Manual" ? "manual" : "auto")}`]] as [string, string][]) : []),
   );
   return rows;
 }

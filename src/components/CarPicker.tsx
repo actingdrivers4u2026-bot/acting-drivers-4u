@@ -15,7 +15,7 @@ export function MakeBadge({ car }: { car: { make: string; logo?: string } }) {
 }
 
 /** Car choice in a bottom sheet: first the company, then the model. `value` is "Company Model" or any typed name. */
-export default function CarPicker({ value, onChange }: { value: string; onChange: (car: string) => void }) {
+export default function CarPicker({ value, onChange, optional }: { value: string; onChange: (car: string) => void; optional?: boolean }) {
   const { cars, tr } = useApp();
   const { t } = tr;
   const [open, setOpen] = useState(false);
@@ -47,7 +47,7 @@ export default function CarPicker({ value, onChange }: { value: string; onChange
           <em aria-hidden="true">›</em>
         </button>
         {/* lets the form's own "required" check cover the choice */}
-        <input className="ghost" tabIndex={-1} aria-hidden="true" required value={value} onChange={() => undefined} />
+        <input className="ghost" tabIndex={-1} aria-hidden="true" required={!optional} value={value} onChange={() => undefined} />
       </label>
 
       {open && (

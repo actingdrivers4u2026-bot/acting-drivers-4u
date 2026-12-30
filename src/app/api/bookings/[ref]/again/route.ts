@@ -15,7 +15,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
     {
       kind: b.kind, trip: b.trip_type, pref: b.driver_pref, hours: b.hours ?? undefined, district: b.district ?? "", area: b.district ? area : "",
       from: b.pickup, to: b.drop_location, car: b.car_model, gear: b.gear,
-      ...(b.rider_mobile ? { forOther: true, riderName: b.rider_name ?? "", riderMobile: b.rider_mobile } : {}),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

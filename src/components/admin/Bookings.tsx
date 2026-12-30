@@ -1,5 +1,7 @@
 "use client";
 
+import { useApp } from "@/components/AppProvider";
+import Route from "@/components/Route";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DistrictSearch } from "../PlaceSearch";
@@ -8,11 +10,12 @@ import { AdminGuard, BookingDot, STATUS_LABEL, type Me } from "./common";
 import { ListEnd, ListSkeleton, usePaged } from "../usePaged";
 
 interface Item {
-  ref: string; status: string; kind: string; district: string | null; start_date: string; start_time: string;
+  ref: string; status: string; kind: string; trip_type: string; end_date: string | null; district: string | null; start_date: string; start_time: string;
   pickup: string; drop_location: string; name: string; mobile: string; total: number; final_total: number | null; drivers: { name: string } | null;
 }
 
 function List({ me }: { me: Me }) {
+  const { trEn } = useApp();
   const [status, setStatus] = useState("");
   const [district, setDistrict] = useState("");
   const [q, setQ] = useState("");
@@ -62,10 +65,22 @@ function List({ me }: { me: Me }) {
       {items?.length === 0 && <p className="hint">No bookings found.</p>}
       {items?.map((b) => (
         <div className="card" key={b.ref}>
-          <Row label={`${b.ref} · ${b.district ?? "No district"}`} value={<><BookingDot status={b.status} />{STATUS_LABEL[b.status] ?? b.status}</>} />
-          <Row label={b.start_date + " " + b.start_time.slice(0, 5)} value={"₹" + (b.final_total ?? b.total)} />
+          <div className="headrow bkhead">
+            <h2><BookingDot status={b.status} />{b.ref} · {b.district ?? "No district"}</h2>
+            <span className={b.status === "cancelled" ? "badge no" : "badge"}>{STATUS_LABEL[b.status] ?? b.status}</span>
+          </div>
+          <Route from={b.pickup} to={b.drop_location} fromLabel="Pickup" toLabel={b.trip_type === "Round" ? "Destination" : "Drop"} />
+          <div className="bkfoot">
+            <div>
+              <b>{trEn.date(b.start_date)}{b.end_date && b.end_date !== b.start_date ? " - " + trEn.date(b.end_date) : ""}</b>
+              <small>{trEn.time(b.start_time.slice(0, 5))}</small>
+            </div>
+            <div className="bkamt">
+              {b.final_total == null && <small>Approx. price</small>}
+              <strong>₹{b.final_total ?? b.total}</strong>
+            </div>
+          </div>
           <Row label={b.name + " · " + b.mobile} value={b.drivers?.name ?? "No driver"} />
-          <Row label={b.pickup} value={b.drop_location} />
           <Link className="btn alt" href={`/admin/booking/${b.ref}`}>Open</Link>
         </div>
       ))}

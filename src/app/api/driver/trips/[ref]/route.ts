@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPricing } from "@/lib/config";
 import { requireOwnBooking } from "@/lib/driverAuth";
-import { earliestTripStartMs, scheduledStartMs } from "@/lib/trip";
+import { earliestTripStartMs, maxBusFare, scheduledStartMs } from "@/lib/trip";
 import { contactFromMs, contactHours, contactOpen } from "@/lib/cancelWatch";
 import { todayLocal } from "@/lib/time";
 import { tripView } from "@/lib/tripView";
@@ -23,6 +23,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       date: b.start_date,
       time: b.start_time.slice(0, 5),
       endDate: b.end_date,
+      hours: b.hours,
       returnTime: b.quote?.returnTime ?? null,
       from: b.pickup,
       to: b.drop_location,
@@ -39,6 +40,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       driverLanguages: b.drivers?.languages ?? [],
       canStartAt: new Date(canStart).toISOString(),
       needsCode: !!b.user_mobile,
+      busMax: b.status === "ongoing" && b.trip_started_at
+        ? maxBusFare(cfg, { kind: b.kind as "Hourly" | "Day" | "Hill", trip: b.trip_type as "Round" | "Single", startedAtMs: Date.parse(b.trip_started_at), finishedAtMs: Date.now() })
+        : null,
       trip: tripView(b),
     },
     { headers: { "Cache-Control": "no-store" } },

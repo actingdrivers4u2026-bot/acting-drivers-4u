@@ -20,6 +20,7 @@ interface Item {
   drop_location: string;
   trip_type?: string;
   total: number;
+  final_total?: number | null;
 }
 
 const STATUS: Record<string, string> = {
@@ -60,18 +61,36 @@ export default function Bookings() {
         items?.map((b) => (
           <div className="card" key={b.ref}>
             {b.status === "ongoing" && <span className="livetag">LIVE</span>}
-            <h2>{t(kindKey(b.kind))}</h2>
-            <Row label={t("bkRef")} value={b.ref} />
-            <Row label={t("bkStatus")} value={t(STATUS[b.status] ?? "statusNew")} />
-            <Row
-              label={b.kind === "Hourly" ? t("date") : t("dates")}
-              value={tr.date(b.start_date) + (b.end_date && b.end_date !== b.start_date ? " - " + tr.date(b.end_date) : "") + ", " + tr.time(b.start_time.slice(0, 5))}
-            />
-            <Row label={t("pickup")} value={b.pickup} />
-            <Row label={t(toKey(b.trip_type))} value={b.drop_location} />
-            <Row label={t("approx")} value={tr.money(b.total)} />
-            <Link className="btn alt" href={`/booking/${b.ref}`}>{t("bkTitle")}</Link>
-            {(b.status === "completed" || b.status === "cancelled") && <BookAgain refId={b.ref} />}
+            <div className="headrow bkhead">
+              <h2>{b.ref} · {t(kindKey(b.kind))}</h2>
+              <span className={b.status === "cancelled" ? "badge no" : "badge"}>{t(STATUS[b.status] ?? "statusNew")}</span>
+            </div>
+            <ol className="rvroute">
+              <li>
+                <small>{t("pickup")}</small>
+                <b>{b.pickup}</b>
+              </li>
+              <li>
+                <small>{t(toKey(b.trip_type))}</small>
+                <b>{b.drop_location}</b>
+              </li>
+            </ol>
+            <div className="bkfoot">
+              <div>
+                <b>{tr.date(b.start_date)}{b.end_date && b.end_date !== b.start_date ? " - " + tr.date(b.end_date) : ""}</b>
+                <small>{tr.time(b.start_time.slice(0, 5))}</small>
+              </div>
+              {/* a finished trip shows the billed amount; anything else is still an estimate */}
+              <div className="bkamt">
+                {b.status !== "completed" && <small>{t("approx")}</small>}
+                <strong>{tr.money(b.status === "completed" ? (b.final_total ?? b.total) : b.total)}</strong>
+              </div>
+            </div>
+            {/* side by side once there is something to book again */}
+            <div className="bkbtns">
+              <Link className="btn alt" href={`/booking/${b.ref}`}>{t("bkTitle")}</Link>
+              {(b.status === "completed" || b.status === "cancelled") && <BookAgain refId={b.ref} />}
+            </div>
           </div>
         ))}
       <ListEnd list={list} />

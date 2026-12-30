@@ -69,7 +69,7 @@ export interface BookingListItem {
 }
 
 export async function listBookings(a: AdminCtx, f: { status?: string; q?: string; district?: string }, page = { offset: 0, limit: 100 }): Promise<BookingListItem[]> {
-  let url = `bookings?order=start_date.desc,start_time.desc,ref.desc&limit=${page.limit + 1}&offset=${page.offset}&select=ref,status,kind,district,start_date,start_time,pickup,drop_location,name,mobile,total,final_total,driver_id,drivers!bookings_driver_id_fkey(name)`;
+  let url = `bookings?order=start_date.desc,start_time.desc,ref.desc&limit=${page.limit + 1}&offset=${page.offset}&select=ref,status,kind,trip_type,district,start_date,start_time,end_date,pickup,drop_location,name,mobile,total,final_total,driver_id,drivers!bookings_driver_id_fkey(name)`;
   if (f.status && /^(new|assigned|ongoing|completed|cancelled)$/.test(f.status)) url += `&status=eq.${f.status}`;
   if (f.district && PLACE_RE.test(f.district)) url += `&district=eq.${enc(f.district)}`;
   const q = (f.q ?? "").replace(/[^A-Za-z0-9 ]/g, "").trim().slice(0, 20);

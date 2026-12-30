@@ -40,6 +40,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
     time: b.start_time.slice(0, 5),
     endDate: b.end_date,
     hours: b.hours,
+    car: b.car_model,
+    gear: b.gear,
     from: b.pickup,
     to: b.drop_location,
     total: b.total,

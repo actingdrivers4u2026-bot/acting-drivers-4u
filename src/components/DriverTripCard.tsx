@@ -1,7 +1,8 @@
 "use client";
 
+import Route from "./Route";
 import Link from "next/link";
-import { kindKey } from "@/lib/render";
+import { kindKey, toKey } from "@/lib/render";
 import { useApp } from "./AppProvider";
 import { Row } from "./ui";
 
@@ -11,6 +12,8 @@ export interface DriverTripSummary {
   kind: "Hourly" | "Day" | "Hill";
   start_date: string;
   start_time: string;
+  end_date?: string | null;
+  trip_type?: string;
   pickup: string;
   drop_location: string;
   total: number;
@@ -38,9 +41,21 @@ export default function DriverTripCard({ b, fee }: { b: DriverTripSummary; fee?:
   return (
     <div className="card">
       {b.status === "ongoing" && <span className="livetag">LIVE</span>}
-      <Row label={`${b.ref} · ${t(kindKey(b.kind))}`} value={t(STATUS[b.status] ?? "statusNew")} />
-      <Row label={tr.date(b.start_date) + ", " + tr.time(b.start_time.slice(0, 5))} value={tr.money(b.final_total ?? b.total)} />
-      <Row label={b.pickup} value={b.drop_location} />
+      <div className="headrow bkhead">
+        <h2>{b.ref} · {t(kindKey(b.kind))}</h2>
+        <span className={b.status === "cancelled" ? "badge no" : "badge"}>{t(STATUS[b.status] ?? "statusNew")}</span>
+      </div>
+      <Route from={b.pickup} to={b.drop_location} fromLabel={t("pickup")} toLabel={t(toKey(b.trip_type))} />
+      <div className="bkfoot">
+        <div>
+          <b>{tr.date(b.start_date)}{b.end_date && b.end_date !== b.start_date ? " - " + tr.date(b.end_date) : ""}</b>
+          <small>{tr.time(b.start_time.slice(0, 5))}</small>
+        </div>
+        <div className="bkamt">
+          {b.final_total == null && <small>{t("approx")}</small>}
+          <strong>{tr.money(b.final_total ?? b.total)}</strong>
+        </div>
+      </div>
       {fee && (
         <div className="ctrip">
           <header>

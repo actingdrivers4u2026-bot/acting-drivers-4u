@@ -55,7 +55,6 @@ export function parseBooking(cfg: PricingConfig, body: unknown, nowMs: number = 
   if (v.forOther && ((v.riderName ?? "").length < 2 || !/^[6-9]\d{9}$/.test(v.riderMobile ?? ""))) return { ok: false, error: "INVALID_RIDER" };
   if (districts && !districts.includes(v.district)) return { ok: false, error: "INVALID_DISTRICT" };
   if (v.from.length < 2 || v.to.length < 2) return { ok: false, error: "INVALID_LOCATION" };
-  if (v.car.length < 2) return { ok: false, error: "INVALID_CAR" };
   const bad = validateQuoteInput(cfg, v);
   if (bad) return { ok: false, error: bad };
   if (isBeforeEarliest(cfg, v.date, v.time, nowMs, SAVE_GRACE_MIN)) return { ok: false, error: "TOO_SOON" };
