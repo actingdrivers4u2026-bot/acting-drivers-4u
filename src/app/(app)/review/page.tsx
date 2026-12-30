@@ -7,6 +7,7 @@ import { useApp } from "@/components/AppProvider";
 import { Breakup, Row } from "@/components/ui";
 import { quote } from "@/lib/pricing/engine";
 import { summaryRows } from "@/lib/render";
+import { trackLead } from "@/lib/trackLead";
 import { BusyOverlay, PageLoader } from "@/components/Loader";
 
 type Done = { ref: string; total: number; waUrl: string };
@@ -30,6 +31,12 @@ export default function Review() {
   useEffect(() => {
     document.title = "Acting Drivers 4U";
   }, []);
+
+  // the office may call someone who got this far and did not book
+  const seen = !!user?.name && !done && !leaving;
+  useEffect(() => {
+    if (seen && draft && q) trackLead("review", { kind: draft.kind, date: draft.date, time: draft.time, from: draft.from, to: draft.to, total: q.total });
+  }, [seen, draft, q]);
 
   if (done) {
     return (

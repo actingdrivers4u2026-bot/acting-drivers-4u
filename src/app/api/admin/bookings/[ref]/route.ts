@@ -1,4 +1,5 @@
 import { todayLocal } from "@/lib/time";
+import { userPin } from "@/lib/pinDb";
 import { NextResponse } from "next/server";
 import { licenceExpired, rankDrivers } from "@/lib/assign";
 import { requireAdmin } from "@/lib/admin";
@@ -78,6 +79,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       booking: {
         ref: b.ref, status: b.status, kind: b.kind, tripType: b.trip_type, pref: b.driver_pref, district: b.district,
         date: b.start_date, time: b.start_time.slice(0, 5), endDate: b.end_date, hours: b.hours, from: b.pickup, to: b.drop_location,
+        startCode: b.status === "assigned" && b.user_mobile ? await userPin(b.user_mobile) : null,
         customer: { name: b.name, mobile: b.mobile }, rider: b.rider_mobile ? { name: b.rider_name ?? "", mobile: b.rider_mobile } : null, car: b.car_model, gear: b.gear, vehicleNo: b.vehicle_no ?? null, papersAt: b.rc_insurance_checked_at ?? null, insuranceExpiry: b.insurance_expiry ?? null, insurer: b.insurer ?? null, policyNo: b.policy_no ?? null, insuredAt: (b as { car_insured_at?: string | null }).car_insured_at ?? null, total: b.total, quote: b.quote,
         cancelReason: b.cancel_reason, driver: b.drivers ? { id: b.drivers.id, name: b.drivers.name, mobile: b.drivers.mobile } : null,
         live: tripView(b),

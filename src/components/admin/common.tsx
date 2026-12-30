@@ -65,21 +65,27 @@ function Nav({ me }: { me: Me }) {
     await logout();
     router.replace("/login");
   };
-  const items: [string, string][] = [["/admin", "Dashboard"], ["/admin/bookings", "Bookings"], ["/admin/drivers", "Drivers"]];
-  if (me.role === "super") items.push(["/admin/settings", "Settings"], ["/admin/admins", "Admins"]);
+  const items: [string, string, string][] = [["/admin", "📊", "Home"], ["/admin/bookings", "📋", "Bookings"], ["/admin/drivers", "🧑‍✈️", "Drivers"]];
+  if (me.role === "super") items.push(["/admin/leads", "📞", "Follow up"], ["/admin/settings", "⚙️", "Settings"], ["/admin/admins", "🛡️", "Admins"]);
   const on = (h: string) =>
-    h === "/admin" ? path === "/admin" : h === "/admin/bookings" ? path.startsWith("/admin/booking") : h === "/admin/admins" ? path.startsWith("/admin/admins") : h === "/admin/settings" ? path.startsWith("/admin/settings") : path.startsWith("/admin/driver");
+    h === "/admin" ? path === "/admin" : path.startsWith(h === "/admin/bookings" ? "/admin/booking" : h === "/admin/drivers" ? "/admin/driver" : h);
   return (
     <>
-      <div className="chips" style={{ marginBottom: 6 }}>
-        {items.map(([h, l]) => (
-          <Link key={h} href={h} aria-pressed={on(h)} className="navchip">{l}</Link>
-        ))}
+      <div className="adminwho">
+        <p>
+          <b>{me.name}</b>
+          <span>{me.role === "super" ? "Super admin" : me.role === "area" ? "Area admin: " + me.districts.join(", ") : "Admin"}</span>
+        </p>
         <button type="button" onClick={leave}>Logout</button>
       </div>
-      <p className="hint" style={{ marginTop: 0 }}>
-        {me.name} · {me.role === "super" ? "Super admin" : me.role === "area" ? "Area admin: " + me.districts.join(", ") : "Admin"}
-      </p>
+      <nav className="adminnav">
+        {items.map(([h, icon, l]) => (
+          <Link key={h} href={h} aria-current={on(h) ? "page" : undefined}>
+            <i aria-hidden="true">{icon}</i>
+            {l}
+          </Link>
+        ))}
+      </nav>
     </>
   );
 }

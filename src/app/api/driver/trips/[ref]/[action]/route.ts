@@ -4,6 +4,7 @@ import { finishTrip, getBookingByRef, logTripEvent, markPaid, recordOnBooking, s
 import { requireOwnBooking } from "@/lib/driverAuth";
 import { dayCount } from "@/lib/pricing/engine";
 import { allow } from "@/lib/rateLimit";
+import { userPin } from "@/lib/pinDb";
 import { earliestTripStartMs, finalBill } from "@/lib/trip";
 import { tripView } from "@/lib/tripView";
 import { vehicleNo } from "@/lib/vehicle";
@@ -36,6 +37,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string; a
     // The expiry date is optional, but a date already past means the car must not be driven.
     const expiry = typeof body.insuranceExpiry === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.insuranceExpiry) ? body.insuranceExpiry : "";
     if (expiry && expiry < todayLocal(cfg)) return NextResponse.json({ error: "INSURANCE_EXPIRED" }, { status: 400 });
+    // last, so a slip elsewhere on the form does not use up a try
+    const code = b.user_mobile ? await userPin(b.user_mobile) : null;
+    if (code) {
+      if (!allow("otp:" + ref, 8, 600_000)) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429 });
+      if (body.code !== code) return NextResponse.json({ error: "WRONG_CODE" }, { status: 400 });
+    }
     const text = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60) : "");
     const insurer = text(body.insurer);
     const policyNo = text(body.policyNo);

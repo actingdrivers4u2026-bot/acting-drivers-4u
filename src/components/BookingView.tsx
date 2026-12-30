@@ -8,6 +8,8 @@ import { kindKey, toKey } from "@/lib/render";
 import { useApp } from "./AppProvider";
 import { Breakup, Row, Verified } from "./ui";
 import Stars from "./Stars";
+import TripSafety from "./TripSafety";
+import BookAgain from "./BookAgain";
 import { hms, useTicker, type TripLive } from "./useTicker";
 import type { Line } from "@/lib/pricing/engine";
 import { BusyOverlay, PageLoader } from "@/components/Loader";
@@ -17,6 +19,8 @@ interface View {
   ref: string;
   status: "new" | "assigned" | "ongoing" | "cancelled" | "completed";
   live: TripLive;
+  startCode: string | null;
+  share: string | null;
   rated: number | null;
   kind: "Hourly" | "Day" | "Hill";
   tripType: string;
@@ -199,6 +203,10 @@ export default function BookingView({ refId, token }: { refId: string; token: st
           <button className="btn alt" type="button" onClick={load}>{t("refresh")}</button>
         </div>
       )}
+
+      <TripSafety refId={refId} code={v.startCode} share={v.share} />
+
+      {(v.status === "completed" || v.status === "cancelled") && <BookAgain refId={refId} />}
 
       {v.driver && (
         <div className="card">

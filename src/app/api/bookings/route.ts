@@ -7,6 +7,7 @@ import { makeTranslator } from "@/lib/i18n";
 import { waUrl, whatsappText } from "@/lib/render";
 import { allow } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
+import { deleteLead } from "@/lib/leadsDb";
 import { isAdminMobile } from "@/lib/admin";
 import { getDriverSelf, getWantsDriver } from "@/lib/db";
 
@@ -75,6 +76,8 @@ export async function POST(req: Request) {
       user_mobile: session.mobile,
       preferred_driver_id: preferred?.id ?? null,
     });
+    // booked, so nothing to follow up
+    if (stored) await deleteLead(session.mobile).catch(() => undefined);
   } catch (e) {
     console.error("insertBooking failed", e);
     return NextResponse.json({ error: "SAVE_FAILED" }, { status: 500 });

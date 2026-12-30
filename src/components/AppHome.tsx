@@ -4,6 +4,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import { useApp } from "@/components/AppProvider";
 import Tour from "@/components/Tour";
+import TripPin from "@/components/TripPin";
 
 const TILES = [
   ["c1", "🚗", "local", "localSub", "/book?kind=Hourly"],
@@ -20,6 +21,7 @@ export default function AppHome({ tour = false }: { tour?: boolean }) {
     <>
       {tour && <Tour />}
       <div className="wrap">
+        <TripPin />
         <div className="hero">
           <span style={{ position: "absolute", right: -10, bottom: -10, opacity: 0.1, width: 120, height: 120 }}>
             <Logo color="#fff" />

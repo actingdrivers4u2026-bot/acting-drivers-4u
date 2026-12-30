@@ -3,6 +3,8 @@ import { getPricing } from "@/lib/config";
 import { countCompletedTrips, dbEnabled, getBookingByRef, getRatingForBooking, listDriverRatings } from "@/lib/db";
 import { summarize } from "@/lib/rating";
 import { tripView } from "@/lib/tripView";
+import { shareKey } from "@/lib/tripCodes";
+import { userPin } from "@/lib/pinDb";
 import { canAccess } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { cancelInfo } from "@/lib/cancel";
@@ -44,6 +46,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
     rider: b.rider_mobile ? { name: b.rider_name, mobile: b.rider_mobile } : null,
     quote: b.quote,
     live: tripView(b),
+    startCode: b.status === "assigned" && b.user_mobile ? await userPin(b.user_mobile) : null,
+    share: b.status === "assigned" || b.status === "ongoing" ? await shareKey(b) : null,
     rated: rated ? rated.overall : null,
     cancelReason: b.cancel_reason,
     cancelFee: b.cancel_fee,

@@ -140,7 +140,8 @@
     "The driver may refuse or stop a trip if safety is at risk, for example overloading, illegal activity or abusive behaviour.",
     "Delays caused by traffic, weather or road closures are not in our control.",
     "Book and pay for trips only through Acting Drivers 4U. We are not responsible for a trip arranged directly with a driver. If a driver asks you to cancel and pay them directly, please tell us.",
-    "We use your name and mobile number only to arrange your booking."
+    "We use your name and mobile number only to arrange your booking.",
+    "If you look at a price while logged in and do not book, our team may call you to help. Tell us if you do not want such calls."
   ],
   "profLang": "Language",
   "profContact": "Contact us",
@@ -531,5 +532,19 @@
   "stayNote": "🍽️ The driver's food and stay are your responsibility. They are not included in this price.",
   "stayDriver": "🍽️ Food and stay for this trip are to be provided by the car owner.",
   "destination": "Destination",
-  "placeClear": "Clear"
+  "placeClear": "Clear",
+  "startTitle": "Your trip PIN",
+  "startNote": "This is your PIN for every trip. Tell it to the driver only after you see them in person; the trip cannot start without it.",
+  "startAsk": "Ask the customer for their 4 digit trip PIN",
+  "startWrong": "That PIN is not correct. Please check with the customer.",
+  "startWait": "Too many wrong tries. Please wait 10 minutes, or call us.",
+  "shBtn": "Share trip with family",
+  "shCopy": "Copy the link",
+  "shCopied": "Link copied",
+  "shText": "Follow my Acting Drivers 4U trip here:",
+  "shNote": "Anyone with this link can see the driver and the route until the trip ends.",
+  "shTitle": "Trip status",
+  "shOver": "This trip is over.",
+  "bookAgain": "Book again",
+  "pinSame": "Same for every trip. Tell your driver to start."
 }

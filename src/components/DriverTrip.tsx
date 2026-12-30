@@ -34,6 +34,7 @@ interface View {
   /** price breakup of the estimate */
   estimate: unknown[];
   canStartAt: string;
+  needsCode: boolean;
   today: string;
   trip: TripLive;
 }
@@ -49,6 +50,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
   const [bus, setBus] = useState("");
   const [extra, setExtra] = useState("");
   const [vehicle, setVehicle] = useState("");
+  const [code, setCode] = useState("");
   const [papers, setPapers] = useState(false);
   const [expiry, setExpiry] = useState("");
   const [insurer, setInsurer] = useState("");
@@ -128,7 +130,10 @@ export default function DriverTrip({ refId }: { refId: string }) {
       if (r.status === 409) {
         const d = await r.json().catch(() => ({}));
         setMsg(d.error === "TOO_EARLY" ? t("tripTooEarly", { time: phoneDateTime(tr, d.canStartAt) }) : t("tripStale"));
-      } else if (!r.ok) setMsg(t("tripErr"));
+      } else if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        setMsg(t(d.error === "WRONG_CODE" ? "startWrong" : d.error === "RATE_LIMITED" ? "startWait" : "tripErr"));
+      }
       else {
         setFinishing(false);
         if (action === "start") playSafety();
@@ -245,7 +250,14 @@ export default function DriverTrip({ refId }: { refId: string }) {
             <input type="checkbox" checked={papers} onChange={(e) => setPapers(e.target.checked)} />
             <span>{t("papersOk")}</span>
           </label>
-          <button className="btn" type="button" disabled={busy || early || !vehicleNo(vehicle) || !papers || expired} onClick={() => act("start", { vehicleNo: vehicle, papersChecked: papers, insuranceExpiry: expiry || undefined, insurer, policyNo: policy })}>{t("tripStart")}</button>
+          {v.needsCode && (
+            <label>
+              <span>{t("startAsk")}</span>
+              <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoComplete="off" placeholder="0000" />
+            </label>
+          )}
+          {msg && <p className="hint err">{msg}</p>}
+          <button className="btn" type="button" disabled={busy || (v.needsCode && code.length !== 4) || early || !vehicleNo(vehicle) || !papers || expired} onClick={() => act("start", { vehicleNo: vehicle, papersChecked: papers, insuranceExpiry: expiry || undefined, insurer, policyNo: policy, code })}>{t("tripStart")}</button>
         </div>
       )}
 
@@ -266,7 +278,7 @@ export default function DriverTrip({ refId }: { refId: string }) {
           )}
         </div>
       )}
-      {msg && <p className="hint err">{msg}</p>}
+      {msg && !(st === "idle" && v.status === "assigned") && <p className="hint err">{msg}</p>}
       <Link className="btn alt" href="/driver">{t("tripBack")}</Link>
     </div>
   );

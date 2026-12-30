@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useApp } from "@/components/AppProvider";
+import BookAgain from "@/components/BookAgain";
 import { useNative } from "@/lib/native";
 import { Empty, Row } from "@/components/ui";
 import { kindKey, toKey } from "@/lib/render";
@@ -70,6 +71,7 @@ export default function Bookings() {
             <Row label={t(toKey(b.trip_type))} value={b.drop_location} />
             <Row label={t("approx")} value={tr.money(b.total)} />
             <Link className="btn alt" href={`/booking/${b.ref}`}>{t("bkTitle")}</Link>
+            {(b.status === "completed" || b.status === "cancelled") && <BookAgain refId={b.ref} />}
           </div>
         ))}
       <ListEnd list={list} />

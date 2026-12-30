@@ -1,5 +1,6 @@
 "use client";
 
+import { trackLead } from "@/lib/trackLead";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
@@ -55,6 +56,12 @@ export default function BookForm({ initialKind, initialPref }: { initialKind: Pa
   useEffect(() => {
     if (user) setF((s) => ({ ...s, mobile: user.mobile, name: user.name ?? "" }));
   }, [user]);
+
+  // opening the form counts as a look, for the office's follow-up list
+  const loggedIn = !!user;
+  useEffect(() => {
+    if (loggedIn) trackLead("form", { kind: initialKind });
+  }, [loggedIn, initialKind]);
 
   // Drivers this customer has travelled with before.
   useEffect(() => {

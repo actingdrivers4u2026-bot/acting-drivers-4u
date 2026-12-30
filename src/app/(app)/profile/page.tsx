@@ -1,5 +1,6 @@
 "use client";
 
+import TripPin from "@/components/TripPin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -82,6 +83,7 @@ export default function Profile() {
           user === null && <Link className="btn" href="/login?next=/profile">{t("loginBtn")}</Link>
         )}
       </div>
+      <TripPin />
       {user?.driverStatus === "incomplete" && <div style={{ marginBottom: 14 }}><BackToCustomer /></div>}
       {canEdit && <DriverPhoto />}
       {user?.isDriver && <DriverQrCard />}

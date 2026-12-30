@@ -26,7 +26,7 @@ interface Detail {
   requested: { id: number; name: string; available: boolean; why: string } | null;
   booking: {
     ref: string; status: string; kind: string; tripType: string; pref: string; district: string | null; date: string; time: string; endDate: string | null; hours: number | null;
-    from: string; to: string; customer: { name: string; mobile: string }; rider: { name: string; mobile: string } | null; car: string; gear: string; vehicleNo: string | null; papersAt: string | null; insuranceExpiry: string | null; insurer: string | null; policyNo: string | null; insuredAt: string | null; total: number; cancelReason: string | null;
+    startCode: string | null; from: string; to: string; customer: { name: string; mobile: string }; rider: { name: string; mobile: string } | null; car: string; gear: string; vehicleNo: string | null; papersAt: string | null; insuranceExpiry: string | null; insurer: string | null; policyNo: string | null; insuredAt: string | null; total: number; cancelReason: string | null;
     driver: { id: number; name: string; mobile: string } | null;
     quote?: { returnTime?: string; lines?: Line[] };
     live: { state: string; startedAt: string | null; elapsedMs: number; serverNow: number; final: { total: number; lines: unknown[]; paid: boolean; paidMethod: string | null } | null };
@@ -109,6 +109,7 @@ function View({ refId }: { refId: string }) {
       <div className="card">
         <h2><BookingDot status={b.status} />{b.ref} · {STATUS_LABEL[b.status]}</h2>
         <Row label="District" value={b.district ?? "-"} />
+        {b.startCode && <Row label="Customer trip PIN" value={b.startCode} />}
         <Row label="Type" value={`${b.kind}, ${b.tripType}, ${b.pref === "Woman" ? "woman driver" : "any driver"}`} />
         <Row label="When" value={b.date + (b.endDate && b.endDate !== b.date ? " to " + b.endDate : "") + " " + b.time} />
         {b.quote?.returnTime && <Row label="Return (approx)" value={(b.endDate ?? b.date) + " " + b.quote.returnTime} />}

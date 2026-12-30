@@ -105,8 +105,14 @@ textarea{width:100%;min-height:80px;padding:12px;border-radius:12px;border:1px s
 .card>.btn:not(.alt),.card form>.btn:not(.alt){display:block;width:100%;margin-top:10px}
 .btn.danger{display:block;width:100%;margin-top:10px}
 .wrap.wide{max-width:900px}
-.navchip{display:inline-block;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
-.navchip[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--gotx)}
+.adminwho{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.adminwho p{margin:0;min-width:0;display:flex;flex-direction:column}
+.adminwho span{font-size:.8rem;color:var(--mute)}
+.adminwho button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 .85rem system-ui,sans-serif;cursor:pointer}
+.adminnav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:5px;margin-bottom:14px;background:var(--card);border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.adminnav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:12px;color:var(--mute);font-size:.68rem;font-weight:700;white-space:nowrap;text-decoration:none}
+.adminnav i{font-style:normal;font-size:1.25rem;line-height:1.2}
+.adminnav a[aria-current=page]{background:var(--go);color:var(--gotx)}
 .docimg{max-width:100%;border-radius:12px;border:1px solid var(--line);margin:6px 0 14px;display:block}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700;margin:0 4px 4px 0;background:#dff3e6;color:#0f4c43}
 .badge.no{background:#fde4e1;color:#8a1c14}
@@ -220,10 +226,10 @@ img.mk{background:#fff;padding:4px;border:1px solid var(--line)}
 /* app feel: quick entry, touch feedback, no browser-style selection or bounce */
 body{overscroll-behavior-y:none}
 a,button,label,select{touch-action:manipulation}
-.bar,.tabs,.btn,.tabs a,.chips button,.seg button,.tile,.bigcard,.navchip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.btn,.ib,.tabs a i,.chips button,.seg button,.tile,.bigcard,.navchip,.notif,.pdrv{transition:transform .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease}
+.bar,.tabs,.btn,.tabs a,.chips button,.seg button,.tile,.bigcard,.adminnav a,.adminwho button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.btn,.ib,.tabs a i,.chips button,.seg button,.tile,.bigcard,.adminnav a,.adminwho button,.notif,.pdrv{transition:transform .12s ease,background-color .2s ease,color .2s ease,border-color .2s ease}
 .btn:not(:disabled):active,.tile:active,.bigcard:active,.notif:active,.pdrv:active{transform:scale(.97)}
-.ib:active,.chips button:active,.seg button:active,.navchip:active,.tabs a:active i{transform:scale(.9)}
+.ib:active,.chips button:active,.seg button:active,.adminnav a:active,.adminwho button:active,.tabs a:active i{transform:scale(.9)}
 .tabs a[aria-current=page] i{transform:translateY(-2px)}
 /* fade only on the page itself: a moving parent would displace fixed bars and sheets inside it */
 .wrap{animation:ldrin .2s ease-out backwards}
@@ -377,3 +383,8 @@ html.splashing .splash{position:fixed;inset:0;z-index:1000;display:flex;flex-dir
 .splash p{margin:0;font-size:1.05rem;color:#ffc928;font-weight:600;animation:splashup .5s .65s both}
 @keyframes splashpop{from{transform:scale(.4);opacity:0}}
 @keyframes splashup{from{transform:translateY(12px);opacity:0}}
+.startcode{margin:0;text-align:center;font-size:2.4rem;font-weight:800;letter-spacing:.35em;padding-left:.35em}
+.pinbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pinbar h2,.pinbar .hint{margin:0}
+.pinbar h2{margin-bottom:4px}
+.pinbar strong{font-size:1.9rem;letter-spacing:.15em}

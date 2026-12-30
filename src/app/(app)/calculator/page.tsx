@@ -1,5 +1,6 @@
 "use client";
 
+import { trackLead } from "@/lib/trackLead";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useApp } from "@/components/AppProvider";
 import { Breakup, Row } from "@/components/ui";
@@ -20,7 +21,7 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 );
 
 export default function Calculator() {
-  const { cfg, tr, lang } = useApp();
+  const { cfg, tr, lang, user } = useApp();
   const { t } = tr;
   const [kind, setKind] = useState<PackageKind>("Hourly");
   const [trip, setTrip] = useState<TripType>("Round");
@@ -57,6 +58,13 @@ export default function Calculator() {
   }, [cfg, kind, trip, sd, st, ed, et, bus, extraH, fixed, custom, lang, single, day, t]);
 
   const ok = res && !res.error ? res : null;
+  // a price worked out by a logged-in customer goes on the office's follow-up list, once they stop typing
+  const total = ok?.total;
+  useEffect(() => {
+    if (!user || !total) return;
+    const id = setTimeout(() => trackLead("price", { kind, date: sd, time: st, total }), 2000);
+    return () => clearTimeout(id);
+  }, [user, total, kind, sd, st]);
   const h = (m: number) => t("durFmt", { h: Math.floor(m / 60), m: m % 60 });
   const fmt = (d: string, tm: string) => `${tr.date(d)} ${tr.time(tm)}`;
   const info: [string, string][] = ok

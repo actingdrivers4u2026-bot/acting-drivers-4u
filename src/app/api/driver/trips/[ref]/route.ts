@@ -38,6 +38,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ ref: string }> 
       today: todayLocal(cfg),
       driverLanguages: b.drivers?.languages ?? [],
       canStartAt: new Date(canStart).toISOString(),
+      needsCode: !!b.user_mobile,
       trip: tripView(b),
     },
     { headers: { "Cache-Control": "no-store" } },
