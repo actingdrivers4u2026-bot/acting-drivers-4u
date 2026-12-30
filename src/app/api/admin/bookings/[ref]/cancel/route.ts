@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ ref: string }>
   if (reason.length < 3) return NextResponse.json({ error: "REASON_REQUIRED" }, { status: 400 });
   const b = /^AD[A-Z0-9]{6}$/.test(ref) ? await getBookingByRef(ref) : null;
   if (!b || !inScope(a, b.district)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-  if (!(await cancelBooking(ref, "Cancelled by ActingDrivers4U: " + reason, 0))) return NextResponse.json({ error: "NOT_CANCELLABLE" }, { status: 409 });
+  if (!(await cancelBooking(ref, "Cancelled by Acting Drivers 4U: " + reason, 0))) return NextResponse.json({ error: "NOT_CANCELLABLE" }, { status: 409 });
   const jobs: Job[] = [{ mobile: b.user_mobile, kind: "booking_cancelled", lang: customerLang(b), input: { booking: nBooking(b), reason, who: "admin" }, url: `/booking/${ref}`, ref }];
   if (b.drivers) jobs.push({ mobile: b.drivers.mobile, kind: "booking_cancelled", lang: driverLang(b.drivers.languages), input: { booking: nBooking(b), reason, who: "admin" }, url: "/driver", ref });
   notify(jobs);

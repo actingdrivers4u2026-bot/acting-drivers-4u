@@ -40,7 +40,7 @@ export async function sendOtp(mobile: string): Promise<"sent" | "NOT_CONFIGURED"
   const code = randomCode();
   await putOtp(mobile, await hashCode(mobile, code), new Date(Date.now() + TTL_MS).toISOString());
   try {
-    await sendSms(mobile, `${code} is your ActingDrivers4U OTP. Valid for 5 minutes. Do not share it.`);
+    await sendSms(mobile, `${code} is your Acting Drivers 4U OTP. Valid for 5 minutes. Do not share it.`);
   } catch (e) {
     console.error("sendSms failed", e);
     await deleteOtp(mobile);

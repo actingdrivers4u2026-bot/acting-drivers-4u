@@ -96,7 +96,7 @@ export default function AppShell({ children, sub }: { children: ReactNode; sub?:
         )}
         {(path === home || path === "/" || leaving) && <Logo bg="#ffc928" />}
         <h1>
-          ActingDrivers4U<small>{tr.t(subKey)}</small>
+          Acting Drivers 4U<small>{tr.t(subKey)}</small>
         </h1>
         <button className="ib t" type="button" onClick={() => setLang(next)}>
           {langNames[next]}

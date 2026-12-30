@@ -65,7 +65,7 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
   const trip = `${kindName[lang][b.kind] ?? b.kind}, ${b.tripType === "Single" ? (lang === "ta" ? "ஒரு வழி" : "one way") : lang === "ta" ? "போக வர" : "round trip"}`;
   if (lang === "ta") {
     return [
-      `வணக்கம் ${c}, ActingDrivers4U 🚗`,
+      `வணக்கம் ${c}, Acting Drivers 4U 🚗`,
       `உங்கள் புக்கிங் ${b.ref} க்கு டிரைவர் ஒதுக்கப்பட்டுள்ளார்.`,
       ``,
       `👤 டிரைவர்: ${b.driver.name}`,
@@ -81,11 +81,11 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
       ...stay(lang),
       ``,
       `முழு விவரம் பார்க்க ${appUrl} இல் இந்த மொபைல் எண்ணுடன் லாக்இன் செய்யுங்கள்.`,
-      `ActingDrivers4U: உங்கள் கார் பாதுகாப்பான கைகளில்`,
+      `Acting Drivers 4U: உங்கள் கார் பாதுகாப்பான கைகளில்`,
     ].join("\n");
   }
   return [
-    `Hello ${c}, ActingDrivers4U 🚗`,
+    `Hello ${c}, Acting Drivers 4U 🚗`,
     `A driver is assigned to your booking ${b.ref}.`,
     ``,
     `👤 Driver: ${b.driver.name}`,
@@ -101,7 +101,7 @@ export function customerMessage(lang: WaLang, b: WaBooking, appUrl: string): str
     ...stay(lang),
     ``,
     `See full details: log in at ${appUrl} with this mobile number.`,
-    `ActingDrivers4U: Your car in safe hands`,
+    `Acting Drivers 4U: Your car in safe hands`,
   ].join("\n");
 }
 
@@ -109,7 +109,7 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
   const trip = `${kindName[lang][b.kind] ?? b.kind}, ${b.tripType === "Single" ? (lang === "ta" ? "ஒரு வழி" : "one way") : lang === "ta" ? "போக வர" : "round trip"}`;
   if (lang === "ta") {
     return [
-      `வணக்கம் ${b.driver.name}, ActingDrivers4U 🚗`,
+      `வணக்கம் ${b.driver.name}, Acting Drivers 4U 🚗`,
       `உங்களுக்கு புதிய டிரிப் ஒதுக்கப்பட்டுள்ளது: ${b.ref}`,
       ``,
       `👤 வாடிக்கையாளர்: ${b.rider?.name ?? b.customer.name}`,
@@ -129,7 +129,7 @@ export function driverMessage(lang: WaLang, b: WaBooking, appUrl: string): strin
     ].join("\n");
   }
   return [
-    `Hello ${b.driver.name}, ActingDrivers4U 🚗`,
+    `Hello ${b.driver.name}, Acting Drivers 4U 🚗`,
     `A new trip is assigned to you: ${b.ref}`,
     ``,
     `👤 Customer: ${b.rider?.name ?? b.customer.name}`,

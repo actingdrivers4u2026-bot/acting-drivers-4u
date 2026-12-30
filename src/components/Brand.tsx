@@ -5,7 +5,7 @@ export default function Brand({ tagline }: { tagline: string }) {
   return (
     <div className="brand">
       <Logo bg="#ffc928" />
-      <b>ActingDrivers4U</b>
+      <b>Acting Drivers 4U</b>
       <small>{tagline}</small>
     </div>
   );

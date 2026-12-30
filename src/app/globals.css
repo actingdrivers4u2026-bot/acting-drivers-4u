@@ -368,3 +368,12 @@ h2.sect{margin:22px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
 .empty .btn{display:block;margin-top:20px;text-decoration:none}
 .ppair .btn{margin-top:10px;width:100%;text-align:center}
 #assigned-driver{scroll-margin-top:72px}
+/* opening screen of the phone app */
+.splash{display:none}
+html.splashing{overflow:hidden}
+html.splashing .splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#0f4c43;color:#fff;text-align:center}
+.splash .logo{width:120px;height:120px;animation:splashpop .7s cubic-bezier(.2,1.5,.4,1) both}
+.splash h1{margin:6px 0 0;font-size:1.7rem;animation:splashup .5s .35s both}
+.splash p{margin:0;font-size:1.05rem;color:#ffc928;font-weight:600;animation:splashup .5s .65s both}
+@keyframes splashpop{from{transform:scale(.4);opacity:0}}
+@keyframes splashup{from{transform:translateY(12px);opacity:0}}

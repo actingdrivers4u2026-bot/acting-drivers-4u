@@ -76,7 +76,7 @@ export default function Landing() {
         <div className="in">
           <Logo bg="#ffc928" />
           <div>
-            <b>ActingDrivers4U</b>
+            <b>Acting Drivers 4U</b>
             <small>{trEn.t("tag")}</small>
           </div>
         </div>

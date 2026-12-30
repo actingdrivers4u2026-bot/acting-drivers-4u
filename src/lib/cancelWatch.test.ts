@@ -8,7 +8,7 @@ const row = (driver_id: number, cancel_reason: string, user_mobile = "9000000001
 
 test("only the customer's cancellations count against a driver", () => {
   assert.ok(reasons.includes(DRIVER_ASKED));
-  const m = cancelRecords([row(1, "Plans changed"), row(1, "Cancelled by ActingDrivers4U: no show"), row(2, DRIVER_ASKED), row(3, "Other"), row(3, "Other", "9000000002")], reasons);
+  const m = cancelRecords([row(1, "Plans changed"), row(1, "Cancelled by Acting Drivers 4U: no show"), row(2, DRIVER_ASKED), row(3, "Other"), row(3, "Other", "9000000002")], reasons);
   assert.equal(m.get(1)?.count, 1);
   assert.equal(onWatch(m.get(1)!), false);
   assert.equal(onWatch(m.get(2)!), true); // one "driver asked me" is enough

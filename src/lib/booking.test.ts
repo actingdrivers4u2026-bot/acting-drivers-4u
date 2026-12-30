@@ -63,7 +63,7 @@ test("whatsapp text is complete and in english", () => {
   if (!r.ok) return;
   const tr = makeTranslator(cfg, dicts, "en");
   const text = whatsappText(tr, r.value, r.quote, "AD123456");
-  assert.match(text, /New booking - ActingDrivers4U/);
+  assert.match(text, /New booking - Acting Drivers 4U/);
   assert.match(text, /AD123456/);
   assert.match(text, /Woman driver/);
   assert.match(text, /Approx\. price: ₹1,160/);
